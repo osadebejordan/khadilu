@@ -1,98 +1,299 @@
-@extends('layouts.app', ['title' => 'Dashboard Overview'])
+@extends('layouts.app', ['title' => 'Dashboard'])
 
 @section('content')
+@php
+  // Generate SVG sparkline background polylines for stat cards
+  $maxVal = max($chartValues) ?: 1;
+  $sparklinePoints = "";
+  foreach($chartValues as $i => $val) {
+      $x = ($i / 6) * 100;
+      $y = 40 - (($val / $maxVal) * 35) - 2;
+      $sparklinePoints .= "$x,$y ";
+  }
+  $sparkSvg = '
+  <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="position:absolute; bottom:0; left:0; width:100%; height:50px; opacity:0.2; z-index:0; pointer-events:none;">
+    <polyline points="'.$sparklinePoints.'" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <polygon points="0,40 '.$sparklinePoints.' 100,40" fill="currentColor" opacity="0.15"/>
+  </svg>';
+@endphp
+
+<!-- Stat Cards Grid -->
 <div class="stats-grid">
-  <div class="stat-card accent-blue">
-    <div class="stat-label">Today's Revenue</div>
-    <div class="stat-value">{{ shortMoney($todayRevenue) }}</div>
-    <div class="stat-sub">Sales recorded today</div>
-  </div>
+  <a href="{{ route('sales.history') }}" class="stat-card accent" style="text-decoration:none;">
+    {!! $sparkSvg !!}
+    <div style="position:relative; z-index:1;">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Today's Revenue</div>
+      <div class="stat-value" title="{{ money($todayRevenue) }}">{{ shortMoney($todayRevenue) }}</div>
+      <div class="stat-sub">{{ $todayTxnCount }} sale{{ $todayTxnCount != 1 ? 's' : '' }} today</div>
+    </div>
+  </a>
 
-  <div class="stat-card accent-green">
-    <div class="stat-label">Monthly Revenue</div>
-    <div class="stat-value">{{ shortMoney($monthRevenue) }}</div>
-    <div class="stat-sub">Total sales this month</div>
-  </div>
+  <a href="{{ route('reports.closing') }}" class="stat-card" style="text-decoration:none;">
+    {!! $sparkSvg !!}
+    <div style="position:relative; z-index:1;">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">Monthly Volume</div>
+      <div class="stat-value" title="{{ money($monthRevenue) }}">{{ shortMoney($monthRevenue) }}</div>
+      <div class="stat-sub">{{ date('F Y') }}</div>
+    </div>
+  </a>
 
-  <div class="stat-card accent-purple">
-    <div class="stat-label">Inventory Asset Value</div>
-    <div class="stat-value">{{ shortMoney($totalSellingValue) }}</div>
-    <div class="stat-sub">Cost: {{ shortMoney($totalCostValue) }}</div>
-  </div>
+  <a href="{{ route('inventory.index') }}" class="stat-card" style="text-decoration:none;">
+    <div style="position:relative; z-index:1;">
+      <div class="stat-icon">📦</div>
+      <div class="stat-label">Stock Retail Value</div>
+      <div class="stat-value" title="{{ money($totalSellingValue) }}">{{ shortMoney($totalSellingValue) }}</div>
+      <div class="stat-sub">{{ number_format($totalStockUnits) }} units in stock</div>
+    </div>
+  </a>
 
-  <div class="stat-card accent-amber">
-    <div class="stat-label">Estimated Month Profit</div>
-    <div class="stat-value">{{ shortMoney($estimatedMonthProfit) }}</div>
-    <div class="stat-sub">Revenue - COGS - Expenses</div>
+  <a href="{{ route('customers.index') }}" class="stat-card danger" style="text-decoration:none;">
+    <div style="position:relative; z-index:1;">
+      <div class="stat-icon">🛑</div>
+      <div class="stat-label">Customer Debts</div>
+      <div class="stat-value" title="{{ money($totalDebt) }}">{{ shortMoney($totalDebt) }}</div>
+      <div class="stat-sub">Outstanding Balance</div>
+    </div>
+  </a>
+
+  <div class="stat-card {{ $outOfStockCount > 0 ? 'danger' : '' }}">
+    <div style="position:relative; z-index:1;">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-label">Total Products</div>
+      <div class="stat-value">{{ $totalProductsCount }}</div>
+      <div class="stat-sub">{{ $outOfStockCount }} out of stock</div>
+    </div>
   </div>
 </div>
 
-<div class="grid-2-col" style="margin-top: 24px; display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
-  <!-- Recent Sales -->
-  <div class="card">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Recent Transactions</h3>
-      <a href="{{ route('sales.history') }}" class="btn btn-sm btn-secondary">View All History →</a>
+<!-- Main Dash Grid -->
+<div class="dash-grid">
+  <!-- 7-Day Chart -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <div class="card-header">
+      <h3>📈 Sales Performance (Last 7 Days)</h3>
     </div>
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table">
+    <div style="padding: 20px; height: 300px; position: relative;">
+      <div id="chart-loader" class="spinner-container">
+        <div class="spinner"></div>
+      </div>
+      <canvas id="salesChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Analytics Doughnut Charts Row -->
+  <div class="card" style="grid-column: 1 / 2;">
+    <div class="card-header">
+      <h3>💳 Payment Method Share</h3>
+    </div>
+    <div style="padding: 20px; height: 220px; position: relative;">
+      <canvas id="paymentChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column: 2 / 3;">
+    <div class="card-header">
+      <h3>🔧 Repair Jobs Status</h3>
+    </div>
+    <div style="padding: 20px; height: 220px; position: relative;">
+      <canvas id="repairChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Recent Sales Table -->
+  <div class="card">
+    <div class="card-header">
+      <h3>🛒 Recent Sales</h3>
+      <a href="{{ route('sales.pos') }}" class="btn btn-sm btn-ghost">New Sale →</a>
+    </div>
+    @if($recentSales->isEmpty())
+      <div class="empty-state">No sales recorded yet.</div>
+    @else
+      <div class="table-wrap">
+        <table class="data-table">
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Product</th>
+              <th>Device / Item</th>
               <th>Qty</th>
               <th>Amount</th>
-              <th>Customer</th>
+              <th>Buyer</th>
+              <th>When</th>
             </tr>
           </thead>
           <tbody>
-            @forelse($recentSales as $sale)
+            @foreach($recentSales as $r)
             <tr>
-              <td><span class="text-dim" style="font-size:0.8rem;">{{ $sale->created_at->diffForHumans() }}</span></td>
-              <td><strong>{{ $sale->product->name ?? 'N/A' }}</strong></td>
-              <td><span class="badge badge-blue">{{ $sale->quantity }}</span></td>
-              <td><strong class="text-green">{{ money($sale->total_amount) }}</strong></td>
-              <td>{{ $sale->customer_name }}</td>
+              <td class="bold accent-text">
+                {{ $r->product->name ?? 'Device Item' }}
+                @if(isset($r->product->quality))
+                  <span class="quality-tag-inline">[{{ $r->product->quality }}]</span>
+                @endif
+              </td>
+              <td><span class="pill pill-red">–{{ $r->quantity }}</span></td>
+              <td class="mono accent-text">{{ money($r->total_amount) }}</td>
+              <td class="dim">{{ $r->customer_name }}</td>
+              <td class="dim small">{{ $r->created_at->diffForHumans() }}</td>
             </tr>
-            @empty
-            <tr>
-              <td colspan="5" class="text-center text-dim p-4">No recent sales transactions recorded.</td>
-            </tr>
-            @endforelse
+            @endforeach
           </tbody>
         </table>
       </div>
-    </div>
+    @endif
   </div>
 
-  <!-- Low Stock Alert Box -->
+  <!-- Stock Alerts & Recent Inflow -->
   <div class="card">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Low Stock Alerts</h3>
-      <span class="badge badge-yellow">{{ $lowStockProducts->count() }} items</span>
+    <div class="card-header">
+      <h3>⚠️ Stock Alerts</h3>
+      <a href="{{ route('inventory.index') }}" class="btn btn-sm btn-ghost">View All</a>
     </div>
-    <div class="card-body p-0">
-      <ul class="list-group" style="list-style:none; padding:0; margin:0;">
-        @forelse($lowStockProducts as $prod)
-        <li style="padding: 12px 16px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-weight:700; font-size:0.9rem;">{{ $prod->name }}</div>
-            <div style="font-size:0.75rem; color:var(--text-dim);">Category: {{ $prod->category }} | SKU: {{ $prod->sku }}</div>
+    @if($lowStockProducts->isEmpty())
+      <div class="empty-state ok">✓ All products are well-stocked.</div>
+    @else
+      <div class="alerts-list">
+        @foreach($lowStockProducts as $item)
+          <div class="alert-row {{ $item->current_stock == 0 ? 'out' : 'low' }}">
+            <div class="alert-info">
+              <div class="alert-name">
+                {{ $item->name }}
+                <span class="quality-tag-inline">[{{ $item->quality }}]</span>
+              </div>
+              <div class="alert-brand">{{ $item->brand ?? '—' }}</div>
+            </div>
+            <div class="alert-stock">
+              <span class="stock-num {{ $item->current_stock == 0 ? 'red' : 'yellow' }}">
+                {{ $item->current_stock == 0 ? 'OUT' : $item->current_stock . ' left' }}
+              </span>
+            </div>
+            <a href="{{ route('inventory.bulk_stock') }}" class="btn btn-xs btn-outline">Restock</a>
           </div>
-          <div style="text-align:right;">
-            <span class="badge {{ $prod->current_stock == 0 ? 'badge-red' : 'badge-yellow' }}">
-              {{ $prod->current_stock }} left
-            </span>
-          </div>
-        </li>
-        @empty
-        <li class="p-4 text-center text-dim" style="font-size:0.875rem;">
-          🎉 All inventory items are well-stocked!
-        </li>
-        @endforelse
-      </ul>
+        @endforeach
+      </div>
+    @endif
+
+    <div class="card-divider"></div>
+    <div class="card-header">
+      <h3>📦 Recent Stock Inflow</h3>
+      <a href="{{ route('inventory.bulk_stock') }}" class="btn btn-sm btn-ghost">+ Add Stock</a>
     </div>
+    @if($recentInflows->isEmpty())
+      <div class="empty-state">No stock added yet.</div>
+    @else
+      @foreach($recentInflows as $in)
+        <div class="inflow-row">
+          <div class="inflow-info">
+            <div class="inflow-name">
+              {{ $in->product->name ?? 'Product' }} <span class="quality-tag-inline">[{{ $in->product->quality ?? 'Original' }}]</span>
+            </div>
+            <div class="bold small accent-text">{{ $in->product->brand ?? '—' }}</div>
+            <div class="dim small">{{ $in->supplier }} · {{ $in->created_at->diffForHumans() }}</div>
+          </div>
+          <span class="pill pill-green">+{{ $in->quantity }}</span>
+        </div>
+      @endforeach
+    @endif
   </div>
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: {!! json_encode($chartLabels) !!},
+        datasets: [{
+          label: 'Daily Revenue (₦)',
+          data: {!! json_encode($chartValues) !!},
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.12)',
+          borderWidth: 3,
+          tension: 0.4,
+          fill: true,
+          pointBackgroundColor: '#38bdf8',
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' Revenue: ₦' + context.parsed.y.toLocaleString();
+              }
+            }
+          }
+        },
+        animation: {
+          onComplete: function() {
+            const loader = document.getElementById('chart-loader');
+            if (loader) {
+              setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 300);
+              }, 200);
+            }
+          }
+        },
+        scales: {
+          y: {
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#94a3b8' }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#94a3b8' }
+          }
+        }
+      }
+    });
+
+    // Payment Method Doughnut Chart
+    const payCtx = document.getElementById('paymentChart').getContext('2d');
+    new Chart(payCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Cash', 'Bank Transfer', 'POS Terminal'],
+        datasets: [{
+          data: [{!! implode(',', array_values($paymentMethodsData)) !!}],
+          backgroundColor: ['#10b981', '#38bdf8', '#c084fc'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#94a3b8' } }
+        }
+      }
+    });
+
+    // Repair Status Doughnut Chart
+    const repCtx = document.getElementById('repairChart').getContext('2d');
+    new Chart(repCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Received', 'In-Progress', 'Ready', 'Delivered'],
+        datasets: [{
+          data: [{!! implode(',', array_values($repairStatusData)) !!}],
+          backgroundColor: ['#ca8a04', '#38bdf8', '#10b981', '#475569'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#94a3b8' } }
+        }
+      }
+    });
+  });
+</script>
 @endsection

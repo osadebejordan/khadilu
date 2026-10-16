@@ -182,6 +182,15 @@
         </a>
       </li>
       <li>
+        <a href="{{ route('reports.income_statement') }}" class="nav-link {{ request()->routeIs('reports.income_statement') ? 'active' : '' }}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <span>P&L Income Statement</span>
+        </a>
+      </li>
+      <li>
         <a href="{{ route('expenses.index') }}" class="nav-link {{ request()->routeIs('expenses.index') ? 'active' : '' }}">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-icon">
             <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>

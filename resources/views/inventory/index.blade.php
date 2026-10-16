@@ -1,55 +1,70 @@
-@extends('layouts.app', ['title' => 'Inventory Management'])
+@extends('layouts.app', ['title' => 'Inventory'])
 
 @section('content')
-<div class="card mb-4">
-  <div class="card-body">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-      <form method="GET" action="{{ route('inventory.index') }}" style="display:flex; gap:12px; flex-wrap:wrap; flex:1;">
-        <input type="text" name="search" class="form-control" placeholder="Search product name, SKU, brand..." value="{{ request('search') }}" style="max-width: 250px;">
-        
-        <select name="category" class="form-control" style="max-width: 160px;">
-          <option value="">All Categories</option>
+<div class="toolbar">
+  <div class="toolbar-left">
+    <form class="filter-group" method="GET" action="{{ route('inventory.index') }}">
+      <input type="hidden" name="stock_status" value="{{ request('stock_status', 'all') }}">
+      <div class="search-box-wrapper">
+        <input type="text" name="search" placeholder="Search model, SKU, brand..." value="{{ request('search') }}" class="{{ request('search') ? 'filter-active' : '' }}">
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      </div>
+
+      <div class="filter-selects">
+        <select name="category" onchange="this.form.submit()" class="select2-filter {{ request('category') ? 'filter-active' : '' }}">
+          <option value="">— Category —</option>
           @foreach($categories as $cat)
             <option value="{{ $cat->name }}" {{ request('category') == $cat->name ? 'selected' : '' }}>{{ $cat->name }}</option>
           @endforeach
         </select>
 
-        <select name="quality" class="form-control" style="max-width: 150px;">
-          <option value="">All Qualities</option>
+        <select name="quality" onchange="this.form.submit()" class="select2-filter {{ request('quality') ? 'filter-active' : '' }}">
+          <option value="">— Quality —</option>
           @foreach($qualities as $q)
             <option value="{{ $q->name }}" {{ request('quality') == $q->name ? 'selected' : '' }}>{{ $q->name }}</option>
           @endforeach
         </select>
+      </div>
 
-        <select name="stock_status" class="form-control" style="max-width: 150px;">
-          <option value="">Stock Status</option>
-          <option value="in" {{ request('stock_status') == 'in' ? 'selected' : '' }}>In Stock</option>
-          <option value="low" {{ request('stock_status') == 'low' ? 'selected' : '' }}>Low Stock</option>
-          <option value="out" {{ request('stock_status') == 'out' ? 'selected' : '' }}>Out of Stock</option>
-        </select>
+      @if(request()->hasAny(['search', 'category', 'quality', 'stock_status']))
+        <a href="{{ route('inventory.index') }}" class="btn btn-ghost btn-xs">Clear Filters</a>
+      @endif
+    </form>
+  </div>
 
-        <button type="submit" class="btn btn-secondary">Filter</button>
-        @if(request()->hasAny(['search', 'category', 'quality', 'stock_status']))
-          <a href="{{ route('inventory.index') }}" class="btn btn-outline" style="text-decoration:none;">Clear</a>
-        @endif
-      </form>
-
-      <button class="btn btn-primary" onclick="document.getElementById('addProductModal').style.display='flex'">
-        + Add New Product
-      </button>
+  <div class="toolbar-right">
+    <div class="filter-tabs">
+      <a href="{{ route('inventory.index', array_merge(request()->query(), ['stock_status' => 'all'])) }}" class="filter-tab {{ request('stock_status', 'all') === 'all' ? 'active' : '' }}">All</a>
+      <a href="{{ route('inventory.index', array_merge(request()->query(), ['stock_status' => 'low'])) }}" class="filter-tab yellow {{ request('stock_status') === 'low' ? 'active' : '' }}">Low Stock</a>
+      <a href="{{ route('inventory.index', array_merge(request()->query(), ['stock_status' => 'out'])) }}" class="filter-tab red {{ request('stock_status') === 'out' ? 'active' : '' }}">Out</a>
     </div>
+
+    @if(auth()->user()->isAdmin())
+      <a href="{{ route('inventory.analyze') }}" class="btn btn-outline" style="margin-right: 8px;">📊 Stock Valuation</a>
+      <button class="btn btn-primary" onclick="document.getElementById('addProductModal').style.display='flex'">Register Device</button>
+    @endif
   </div>
 </div>
 
 <div class="card">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table">
+  @if($products->isEmpty())
+    <div class="empty-state">
+      <p>No devices or parts found in this sector.</p>
+      @if(auth()->user()->isAdmin())
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('addProductModal').style.display='flex'">Register New Item</button>
+      @endif
+    </div>
+  @else
+    <div class="table-wrap">
+      <table class="data-table">
         <thead>
           <tr>
             <th>SKU</th>
-            <th>Product Name</th>
-            <th>Category / Quality</th>
+            <th>Device Model</th>
+            <th>Manufacturer</th>
+            <th>Compatibility</th>
+            <th>Category</th>
+            <th>Quality</th>
             <th>Stock</th>
             <th>Cost Price</th>
             <th>Selling Price</th>
@@ -58,194 +73,197 @@
           </tr>
         </thead>
         <tbody>
-          @forelse($products as $product)
+          @foreach($products as $product)
+          @php
+            $stockClass = $product->current_stock == 0 ? 'red' : ($product->is_low_stock ? 'yellow' : 'green');
+          @endphp
           <tr>
-            <td><code style="font-family:'JetBrains Mono', monospace; font-size:0.8rem;">{{ $product->sku }}</code></td>
-            <td>
-              <strong>{{ $product->name }}</strong>
-              @if($product->brand)
-                <div style="font-size:0.75rem; color:var(--text-dim);">Brand: {{ $product->brand }}</div>
-              @endif
+            <td class="mono small dim">{{ $product->sku }}</td>
+            <td class="bold accent-text">
+              {{ $product->name }} <span class="quality-tag-inline">[{{ $product->quality }}]</span>
             </td>
-            <td>
-              <span class="badge badge-purple" style="font-size:0.75rem;">{{ $product->category }}</span>
-              <span class="badge badge-outline" style="font-size:0.75rem;">{{ $product->quality }}</span>
+            <td class="dim">{{ $product->brand ?? 'Generic' }}</td>
+            <td class="small dim" style="max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ $product->compatible_models }}">
+              {{ $product->compatible_models ?? '—' }}
             </td>
+            <td><span class="tag">{{ $product->category }}</span></td>
+            <td><span class="pill pill-green" style="font-size:0.7rem">{{ $product->quality }}</span></td>
             <td>
-              @if($product->current_stock == 0)
-                <span class="badge badge-red">Out of Stock</span>
-              @elseif($product->is_low_stock)
-                <span class="badge badge-yellow">{{ $product->current_stock }} (Low)</span>
-              @else
-                <span class="badge badge-green">{{ $product->current_stock }}</span>
-              @endif
+              <span class="stock-badge {{ $stockClass }}">
+                {{ $product->current_stock == 0 ? 'OUT' : $product->current_stock }}
+              </span>
             </td>
-            <td>{{ money($product->cost_price) }}</td>
-            <td><strong>{{ money($product->selling_price) }}</strong></td>
-            <td>
-              <span class="text-green" style="font-weight:700;">{{ $product->margin_percentage }}%</span>
-              <div style="font-size:0.75rem; color:var(--text-dim);">({{ money($product->margin_amount) }})</div>
+            <td class="mono">{{ money($product->cost_price) }}</td>
+            <td class="mono accent-text"><strong>{{ money($product->selling_price) }}</strong></td>
+            <td class="mono {{ $product->margin_amount >= 0 ? 'green-text' : 'red-text' }}">
+              {{ money($product->margin_amount) }} <span class="dim small">({{ $product->margin_percentage }}%)</span>
             </td>
             <td style="text-align:right;">
-              <button class="btn btn-sm btn-secondary" onclick='openEditModal({{ json_encode($product) }})'>Edit</button>
-              <form action="{{ route('inventory.destroy', $product->id) }}" method="POST" style="display:inline-block;" onsubmit="return confirm('Delete this product from inventory?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-              </form>
+              <div class="action-btns" style="justify-content:flex-end;">
+                <button class="btn btn-xs btn-ghost" onclick='openEditModal({{ json_encode($product) }})'>Edit</button>
+                <a href="{{ route('inventory.barcode', $product->id) }}" class="btn btn-xs btn-outline" target="_blank" title="Print Barcode Tag">🏷 Barcode</a>
+                <a href="{{ route('inventory.bulk_stock') }}" class="btn btn-xs btn-ghost">+ Stock</a>
+                @if(auth()->user()->isAdmin())
+                  <form action="{{ route('inventory.destroy', $product->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Archive {{ addslashes($product->name) }}?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-xs btn-danger">Archive</button>
+                  </form>
+                @endif
+              </div>
             </td>
           </tr>
-          @empty
-          <tr>
-            <td colspan="8" class="text-center text-dim p-4">No products found matching criteria.</td>
-          </tr>
-          @endforelse
+          @endforeach
         </tbody>
       </table>
     </div>
-    <div class="p-3">
+    <div style="padding:16px;">
       {{ $products->links() }}
     </div>
-  </div>
+  @endif
 </div>
 
 <!-- Modal: Add Product -->
-<div id="addProductModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
-  <div class="card" style="width:100%; max-width:600px; margin:20px;">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Add New Product</h3>
-      <button onclick="document.getElementById('addProductModal').style.display='none'" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--text-dim);">✕</button>
+<div id="addProductModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Register New Device Model</h3>
+      <button class="modal-close" onclick="document.getElementById('addProductModal').style.display='none'">✕</button>
     </div>
-    <div class="card-body">
-      <form method="POST" action="{{ route('inventory.store') }}">
-        @csrf
-        <div class="form-group mb-3">
-          <label class="form-label">Product Name *</label>
-          <input type="text" name="name" class="form-control" required placeholder="e.g. iPhone 13 Original Screen Replacement">
+    <form method="POST" action="{{ route('inventory.store') }}" class="modal-form">
+      @csrf
+      <div class="form-row">
+        <div class="form-group">
+          <label>Device Model *</label>
+          <input type="text" name="name" placeholder="e.g. iPhone 15 Pro Max" required>
         </div>
+        <div class="form-group">
+          <label>Manufacturer</label>
+          <input type="text" name="brand" placeholder="e.g. Apple, Samsung">
+        </div>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Brand</label>
-            <input type="text" name="brand" class="form-control" placeholder="e.g. Apple, Samsung">
-          </div>
-          <div>
-            <label class="form-label">SKU (Auto-generated if empty)</label>
-            <input type="text" name="sku" class="form-control" placeholder="Leave blank to auto-generate">
-          </div>
-        </div>
+      <div class="form-group">
+        <label>Compatible Models</label>
+        <input type="text" name="compatible_models" placeholder="e.g. Fits iPhone X, XS, XR">
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Category *</label>
-            <select name="category" class="form-control" required>
-              @foreach($categories as $cat)
-                <option value="{{ $cat->name }}">{{ $cat->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div>
-            <label class="form-label">Quality Grade *</label>
-            <select name="quality" class="form-control" required>
-              @foreach($qualities as $q)
-                <option value="{{ $q->name }}">{{ $q->name }}</option>
-              @endforeach
-            </select>
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" required>
+            @foreach($categories as $cat)
+              <option value="{{ $cat->name }}">{{ $cat->name }}</option>
+            @endforeach
+          </select>
         </div>
+        <div class="form-group">
+          <label>Variant / Quality</label>
+          <select name="quality" required>
+            @foreach($qualities as $q)
+              <option value="{{ $q->name }}">{{ $q->name }}</option>
+            @endforeach
+          </select>
+        </div>
+      </div>
 
-        <div class="grid-3-col" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Initial Stock *</label>
-            <input type="number" name="current_stock" class="form-control" value="0" min="0" required>
-          </div>
-          <div>
-            <label class="form-label">Cost Price (₦) *</label>
-            <input type="number" step="0.01" name="cost_price" class="form-control" value="0.00" min="0" required>
-          </div>
-          <div>
-            <label class="form-label">Selling Price (₦) *</label>
-            <input type="number" step="0.01" name="selling_price" class="form-control" value="0.00" min="0" required>
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Initial Stock *</label>
+          <input type="number" name="current_stock" value="0" min="0" required>
         </div>
+        <div class="form-group">
+          <label>SKU / IMEI / Serial</label>
+          <input type="text" name="sku" placeholder="Auto-generated if empty">
+        </div>
+      </div>
 
-        <div class="form-group mb-4">
-          <label class="form-label">Low Stock Threshold</label>
-          <input type="number" name="low_stock_threshold" class="form-control" value="3" min="0" required>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cost Price (₦) *</label>
+          <input type="number" step="0.01" name="cost_price" value="0.00" min="0" required>
         </div>
+        <div class="form-group">
+          <label>Selling Price (₦) *</label>
+          <input type="number" step="0.01" name="selling_price" value="0.00" min="0" required>
+        </div>
+      </div>
 
-        <div style="text-align:right;">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('addProductModal').style.display='none'">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Product</button>
-        </div>
-      </form>
-    </div>
+      <div class="form-group">
+        <label>Low Stock Alert Threshold</label>
+        <input type="number" name="low_stock_threshold" value="3" min="1" required>
+        <span class="form-hint">Alert when stock falls to this number</span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('addProductModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Register Device</button>
+      </div>
+    </form>
   </div>
 </div>
 
 <!-- Modal: Edit Product -->
-<div id="editProductModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
-  <div class="card" style="width:100%; max-width:600px; margin:20px;">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Edit Product</h3>
-      <button onclick="document.getElementById('editProductModal').style.display='none'" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--text-dim);">✕</button>
+<div id="editProductModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Device Model</h3>
+      <button class="modal-close" onclick="document.getElementById('editProductModal').style.display='none'">✕</button>
     </div>
-    <div class="card-body">
-      <form id="editProductForm" method="POST">
-        @csrf
-        @method('PUT')
-        <div class="form-group mb-3">
-          <label class="form-label">Product Name *</label>
-          <input type="text" id="edit_name" name="name" class="form-control" required>
+    <form id="editProductForm" method="POST" class="modal-form">
+      @csrf
+      @method('PUT')
+      <div class="form-row">
+        <div class="form-group">
+          <label>Device Model *</label>
+          <input type="text" id="edit_name" name="name" required>
         </div>
+        <div class="form-group">
+          <label>Manufacturer</label>
+          <input type="text" id="edit_brand" name="brand">
+        </div>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Brand</label>
-            <input type="text" id="edit_brand" name="brand" class="form-control">
-          </div>
-          <div>
-            <label class="form-label">Category *</label>
-            <select id="edit_category" name="category" class="form-control" required>
-              @foreach($categories as $cat)
-                <option value="{{ $cat->name }}">{{ $cat->name }}</option>
-              @endforeach
-            </select>
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="edit_category" name="category" required>
+            @foreach($categories as $cat)
+              <option value="{{ $cat->name }}">{{ $cat->name }}</option>
+            @endforeach
+          </select>
         </div>
+        <div class="form-group">
+          <label>Quality Grade</label>
+          <select id="edit_quality" name="quality" required>
+            @foreach($qualities as $q)
+              <option value="{{ $q->name }}">{{ $q->name }}</option>
+            @endforeach
+          </select>
+        </div>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Quality Grade *</label>
-            <select id="edit_quality" name="quality" class="form-control" required>
-              @foreach($qualities as $q)
-                <option value="{{ $q->name }}">{{ $q->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div>
-            <label class="form-label">Low Stock Threshold</label>
-            <input type="number" id="edit_low_stock_threshold" name="low_stock_threshold" class="form-control" required>
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cost Price (₦)</label>
+          <input type="number" step="0.01" id="edit_cost_price" name="cost_price" required>
         </div>
+        <div class="form-group">
+          <label>Selling Price (₦)</label>
+          <input type="number" step="0.01" id="edit_selling_price" name="selling_price" required>
+        </div>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Cost Price (₦) *</label>
-            <input type="number" step="0.01" id="edit_cost_price" name="cost_price" class="form-control" required>
-          </div>
-          <div>
-            <label class="form-label">Selling Price (₦) *</label>
-            <input type="number" step="0.01" id="edit_selling_price" name="selling_price" class="form-control" required>
-          </div>
-        </div>
+      <div class="form-group">
+        <label>Low Stock Threshold</label>
+        <input type="number" id="edit_low_stock_threshold" name="low_stock_threshold" required>
+      </div>
 
-        <div style="text-align:right;">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('editProductModal').style.display='none'">Cancel</button>
-          <button type="submit" class="btn btn-primary">Update Product</button>
-        </div>
-      </form>
-    </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('editProductModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Product</button>
+      </div>
+    </form>
   </div>
 </div>
 

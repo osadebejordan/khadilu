@@ -150,14 +150,12 @@ class ProductController extends Controller
                 $qty = (int) $item['quantity'];
                 $totalCost = $costPerUnit * $qty;
 
-                // Update product stock and cost price
                 $product->current_stock += $qty;
                 if ($costPerUnit > 0) {
                     $product->cost_price = $costPerUnit;
                 }
                 $product->save();
 
-                // Record inflow
                 StockInflow::create([
                     'product_id' => $product->id,
                     'user_id' => Auth::id(),
@@ -220,5 +218,10 @@ class ProductController extends Controller
             ->get();
 
         return view('inventory.analyze', compact('products', 'totalCostValue', 'totalSellingValue', 'potentialProfit', 'categoryStats'));
+    }
+
+    public function printBarcode(Product $product)
+    {
+        return view('inventory.barcode', compact('product'));
     }
 }

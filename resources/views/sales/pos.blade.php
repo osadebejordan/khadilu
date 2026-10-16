@@ -1,105 +1,105 @@
-@extends('layouts.app', ['title' => 'Point of Sale (POS)'])
+@extends('layouts.app', ['title' => 'Record Sale (POS)'])
 
 @section('content')
-<div class="grid-2-col" style="display:grid; grid-template-columns: 1.4fr 1fr; gap:24px;">
-  <!-- Left Side: Product Search & Item List -->
+<div class="dash-grid" style="grid-template-columns: 1.5fr 1fr; align-items: start;">
+  <!-- Left Column: Search & Cart Table -->
   <div>
-    <div class="card mb-4">
+    <div class="card mb-4" style="overflow:visible;">
       <div class="card-header">
-        <h3 class="card-title">🔍 Search Products to Add</h3>
+        <h3>🔍 Add Items to Cart</h3>
       </div>
-      <div class="card-body">
-        <div style="position:relative;">
-          <input type="text" id="posSearch" class="form-control form-control-lg" placeholder="Type product name, brand, or scan SKU barcode..." autocomplete="off" style="font-size:1.1rem; padding:14px;">
-          <div id="searchResults" style="display:none; position:absolute; top:100%; left:0; right:0; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow-lg); z-index:999; max-height:300px; overflow-y:auto; margin-top:4px;"></div>
+      <div style="padding: 16px 20px; position:relative;">
+        <div class="search-box-wrapper" style="max-width:100%;">
+          <input type="text" id="posSearch" placeholder="Type product model name, brand, or scan SKU..." autocomplete="off" style="height: 48px; font-size: 1.05rem; padding-left: 16px;">
         </div>
+        <div id="searchResults" style="display:none; position:absolute; top:100%; left:20px; right:20px; background:var(--surface-2); border:1px solid var(--border-l); border-radius:var(--radius-sm); box-shadow:var(--shadow); z-index:9999; max-height:320px; overflow-y:auto; margin-top:4px;"></div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">🛒 Cart Items</h3>
+        <h3>🛒 Current Cart Items</h3>
       </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table" id="cartTable">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Price (₦)</th>
-                <th>Qty</th>
-                <th>Subtotal</th>
-                <th style="width:50px;"></th>
-              </tr>
-            </thead>
-            <tbody id="cartBody">
-              <tr id="emptyCartRow">
-                <td colspan="5" class="text-center text-dim p-4">Cart is empty. Search products above to add items.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="table-wrap">
+        <table class="data-table" id="cartTable">
+          <thead>
+            <tr>
+              <th>Item / Model</th>
+              <th>Unit Price</th>
+              <th style="width:90px;">Qty</th>
+              <th>Subtotal</th>
+              <th style="width:40px;"></th>
+            </tr>
+          </thead>
+          <tbody id="cartBody">
+            <tr id="emptyCartRow">
+              <td colspan="5" class="empty-state" style="padding:32px 16px;">
+                Cart is empty. Search devices or scan SKUs above to add items.
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- Right Side: Checkout Summary Panel -->
+  <!-- Right Column: Checkout Summary -->
   <div>
     <div class="card" style="position:sticky; top:20px;">
       <div class="card-header">
-        <h3 class="card-title">Checkout Summary</h3>
+        <h3>Receipt & Payment Details</h3>
       </div>
-      <div class="card-body">
+      <div style="padding: 20px;">
         <form id="checkoutForm">
-          <div class="form-group mb-3">
-            <label class="form-label">Customer Type / Name *</label>
-            <input type="text" id="customer_name" class="form-control" value="Walk-in Customer" required>
+          <div class="form-group">
+            <label>Customer Name *</label>
+            <input type="text" id="customer_name" value="Walk-in Customer" required>
           </div>
 
-          <div class="form-group mb-3">
-            <label class="form-label">Link Customer (Optional for Debt Tracking)</label>
-            <select id="customer_id" class="form-control">
-              <option value="">-- No Linked Customer Account --</option>
+          <div class="form-group">
+            <label>Link Customer Account (Debt Ledger)</label>
+            <select id="customer_id">
+              <option value="">— Unlinked Walk-in —</option>
               @foreach($customers as $c)
-                <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone }})</option>
+                <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?? 'No Phone' }})</option>
               @endforeach
             </select>
           </div>
 
-          <div class="form-group mb-3">
-            <label class="form-label">Payment Method *</label>
-            <select id="payment_method" class="form-control" required>
-              <option value="Cash">Cash</option>
-              <option value="Transfer">Bank Transfer</option>
-              <option value="POS">POS / Card Terminal</option>
+          <div class="form-group">
+            <label>Payment Method *</label>
+            <select id="payment_method" required>
+              <option value="Cash">💵 Cash</option>
+              <option value="Transfer">🏦 Bank Transfer</option>
+              <option value="POS">💳 POS Terminal</option>
               <option value="Other">Other</option>
             </select>
           </div>
 
-          <div style="background:var(--card-bg-alt, rgba(255,255,255,0.03)); padding:16px; border-radius:12px; margin:20px 0; border:1px solid var(--border);">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:1.1rem;">
-              <span>Total Cart Value:</span>
-              <strong id="cartTotalDisplay" style="font-size:1.4rem; color:var(--text);">₦0.00</strong>
+          <div style="background:var(--surface-2); padding:16px; border-radius:var(--radius-sm); margin:18px 0; border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="dim" style="font-weight:700;">Cart Total:</span>
+              <span id="cartTotalDisplay" class="mono accent-text" style="font-size:1.6rem; font-weight:800;">₦0.00</span>
             </div>
 
-            <div class="form-group mt-3">
-              <label class="form-label">Amount Paid (₦) *</label>
-              <input type="number" step="0.01" id="amount_paid" class="form-control form-control-lg" value="0.00" min="0" required style="font-weight:700;">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>Amount Paid (₦) *</label>
+              <input type="number" step="0.01" id="amount_paid" value="0.00" min="0" required style="font-size:1.2rem; font-weight:700; height:44px;" class="mono">
             </div>
 
-            <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:0.9rem;">
-              <span>Change / Debt Balance:</span>
-              <strong id="balanceDisplay" class="text-green">₦0.00</strong>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.85rem;">
+              <span class="dim">Balance / Change:</span>
+              <span id="balanceDisplay" class="mono bold green-text">₦0.00</span>
             </div>
           </div>
 
-          <div class="form-group mb-3">
-            <label class="form-label">Sale Notes</label>
-            <input type="text" id="notes" class="form-control" placeholder="Optional notes or warranty details">
+          <div class="form-group mb-4">
+            <label>Transaction Notes</label>
+            <input type="text" id="notes" placeholder="Optional notes or warranty details">
           </div>
 
-          <button type="submit" id="btnCheckout" class="btn btn-primary" style="width:100%; padding:14px; font-size:1.1rem; font-weight:800;" disabled>
-            Complete Transaction →
+          <button type="submit" id="btnCheckout" class="btn btn-primary btn-full" style="height:48px; font-size:1.05rem; font-weight:800;" disabled>
+            Complete Sale & Issue Receipt →
           </button>
         </form>
       </div>
@@ -135,17 +135,17 @@
         const products = await res.json();
 
         if (products.length === 0) {
-          searchResults.innerHTML = '<div style="padding:12px; color:var(--text-dim); text-align:center;">No matching products found.</div>';
+          searchResults.innerHTML = '<div class="empty-state" style="padding:16px;">No matching devices found.</div>';
         } else {
           searchResults.innerHTML = products.map(p => `
-            <div class="search-item" onclick='addToCart(${JSON.stringify(p)})' style="padding:12px; border-bottom:1px solid var(--border); cursor:pointer; display:flex; justify-space-between; align-items:center;">
+            <div class="inflow-row" onclick='addToCart(${JSON.stringify(p)})' style="cursor:pointer; padding:12px 16px;">
               <div>
-                <strong>${p.name}</strong>
-                <div style="font-size:0.75rem; color:var(--text-dim);">SKU: ${p.sku} | Grade: ${p.quality}</div>
+                <strong class="accent-text">${p.name}</strong> <span class="quality-tag-inline">[${p.quality}]</span>
+                <div class="dim small">SKU: ${p.sku} · Category: ${p.category}</div>
               </div>
               <div style="text-align:right;">
-                <div style="font-weight:700; color:var(--text);">${p.formatted_price}</div>
-                <div style="font-size:0.75rem; color:var(--text-dim);">${p.current_stock} in stock</div>
+                <div class="mono bold accent-text">${p.formatted_price}</div>
+                <div class="pill pill-green" style="font-size:0.7rem;">${p.current_stock} in stock</div>
               </div>
             </div>
           `).join('');
@@ -201,12 +201,12 @@
         } else {
           alert(data.message || 'Error processing transaction.');
           btn.disabled = false;
-          btn.innerText = 'Complete Transaction →';
+          btn.innerText = 'Complete Sale & Issue Receipt →';
         }
       } catch (err) {
         alert('Server error processing payment.');
         btn.disabled = false;
-        btn.innerText = 'Complete Transaction →';
+        btn.innerText = 'Complete Sale & Issue Receipt →';
       }
     });
   });
@@ -220,7 +220,7 @@
       if (existing.qty < product.current_stock) {
         existing.qty++;
       } else {
-        alert('Cannot exceed available stock limit (' + product.current_stock + ').');
+        alert('Stock limit reached for ' + product.name + ' (' + product.current_stock + ').');
       }
     } else {
       cart.push({ ...product, qty: 1 });
@@ -233,7 +233,7 @@
     newQty = parseInt(newQty);
     if (isNaN(newQty) || newQty < 1) newQty = 1;
     if (newQty > item.current_stock) {
-      alert('Cannot exceed available stock limit (' + item.current_stock + ').');
+      alert('Stock limit reached (' + item.current_stock + ').');
       newQty = item.current_stock;
     }
     item.qty = newQty;
@@ -248,22 +248,22 @@
   function renderCart() {
     const tbody = document.getElementById('cartBody');
     if (cart.length === 0) {
-      tbody.innerHTML = '<tr id="emptyCartRow"><td colspan="5" class="text-center text-dim p-4">Cart is empty. Search products above to add items.</td></tr>';
+      tbody.innerHTML = '<tr id="emptyCartRow"><td colspan="5" class="empty-state" style="padding:32px 16px;">Cart is empty. Search devices or scan SKUs above to add items.</td></tr>';
       document.getElementById('btnCheckout').disabled = true;
     } else {
       tbody.innerHTML = cart.map((item, index) => `
         <tr>
-          <td>
-            <strong>${item.name}</strong>
-            <div style="font-size:0.75rem; color:var(--text-dim);">${item.sku}</div>
+          <td class="bold accent-text">
+            ${item.name} <span class="quality-tag-inline">[${item.quality}]</span>
+            <div class="dim small">${item.sku}</div>
           </td>
-          <td>₦${item.selling_price.toLocaleString()}</td>
+          <td class="mono">₦${item.selling_price.toLocaleString()}</td>
           <td>
-            <input type="number" class="form-control" style="width:70px;" value="${item.qty}" min="1" max="${item.current_stock}" onchange="updateQty(${index}, this.value)">
+            <input type="number" style="width:70px; height:32px; padding:4px 8px;" value="${item.qty}" min="1" max="${item.current_stock}" onchange="updateQty(${index}, this.value)">
           </td>
-          <td><strong>₦${(item.selling_price * item.qty).toLocaleString()}</strong></td>
+          <td class="mono bold accent-text">₦${(item.selling_price * item.qty).toLocaleString()}</td>
           <td>
-            <button class="btn btn-sm btn-danger" onclick="removeFromCart(${index})">✕</button>
+            <button class="btn btn-xs btn-danger" onclick="removeFromCart(${index})">✕</button>
           </td>
         </tr>
       `).join('');
@@ -287,10 +287,10 @@
     const balanceDisplay = document.getElementById('balanceDisplay');
 
     if (diff < 0) {
-      balanceDisplay.className = 'text-red';
-      balanceDisplay.innerText = 'Debt Balance: ₦' + Math.abs(diff).toLocaleString('en-US', { minimumFractionDigits: 2 });
+      balanceDisplay.className = 'mono bold red-text';
+      balanceDisplay.innerText = 'Unpaid Debt: ₦' + Math.abs(diff).toLocaleString('en-US', { minimumFractionDigits: 2 });
     } else {
-      balanceDisplay.className = 'text-green';
+      balanceDisplay.className = 'mono bold green-text';
       balanceDisplay.innerText = 'Change: ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 });
     }
   }

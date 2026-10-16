@@ -68,4 +68,47 @@ class ReportController extends Controller
             'netProfit'
         ));
     }
+
+    public function incomeStatement(Request $request)
+    {
+        $year = $request->get('year', date('Y'));
+        $month = $request->get('month', date('m'));
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate = $startDate->copy()->endOfMonth();
+
+        // Total Revenues
+        $salesRevenue = StockOutflow::whereBetween('created_at', [$startDate, $endDate])->sum('total_amount');
+        $repairRevenue = Repair::whereBetween('created_at', [$startDate, $endDate])->sum('amount_paid');
+        $totalGrossRevenue = $salesRevenue + $repairRevenue;
+
+        // Cost of Goods Sold (COGS)
+        $cogs = StockOutflow::whereBetween('created_at', [$startDate, $endDate])->sum(DB::raw('cost_price * quantity'));
+        $grossProfit = $totalGrossRevenue - $cogs;
+
+        // Operating Expenses
+        $expenses = BusinessExpense::whereBetween('expense_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->select('category', DB::raw('SUM(amount) as total'))
+            ->groupBy('category')
+            ->get();
+
+        $totalOperatingExpenses = $expenses->sum('total');
+        $netOperatingIncome = $grossProfit - $totalOperatingExpenses;
+        $operatingMarginPct = $totalGrossRevenue > 0 ? round(($netOperatingIncome / $totalGrossRevenue) * 100, 1) : 0;
+
+        return view('reports.income_statement', compact(
+            'year',
+            'month',
+            'startDate',
+            'salesRevenue',
+            'repairRevenue',
+            'totalGrossRevenue',
+            'cogs',
+            'grossProfit',
+            'expenses',
+            'totalOperatingExpenses',
+            'netOperatingIncome',
+            'operatingMarginPct'
+        ));
+    }
 }

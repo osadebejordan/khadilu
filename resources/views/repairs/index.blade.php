@@ -1,146 +1,148 @@
-@extends('layouts.app', ['title' => 'Phone Repairs Management'])
+@extends('layouts.app', ['title' => 'Repairs Management'])
 
 @section('content')
-<div class="card mb-4">
-  <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-    <form method="GET" action="{{ route('repairs.index') }}" style="display:flex; gap:12px; flex:1;">
-      <input type="text" name="search" class="form-control" placeholder="Search customer, device model, issue..." value="{{ request('search') }}" style="max-width:260px;">
-      
-      <select name="status" class="form-control" style="max-width:160px;">
-        <option value="">All Statuses</option>
-        <option value="Received" {{ request('status') == 'Received' ? 'selected' : '' }}>Received</option>
-        <option value="In-Progress" {{ request('status') == 'In-Progress' ? 'selected' : '' }}>In-Progress</option>
-        <option value="Ready" {{ request('status') == 'Ready' ? 'selected' : '' }}>Ready for Pickup</option>
-        <option value="Delivered" {{ request('status') == 'Delivered' ? 'selected' : '' }}>Delivered</option>
-        <option value="Cancelled" {{ request('status') == 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
-      </select>
+<div class="toolbar mb-4">
+  <div class="toolbar-left">
+    <form class="filter-group" method="GET" action="{{ route('repairs.index') }}">
+      <div class="search-box-wrapper">
+        <input type="text" name="search" placeholder="Search customer, device model, fault..." value="{{ request('search') }}" class="{{ request('search') ? 'filter-active' : '' }}">
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      </div>
 
-      <button type="submit" class="btn btn-secondary">Filter</button>
+      <div class="filter-selects">
+        <select name="status" onchange="this.form.submit()" class="select2-filter {{ request('status') ? 'filter-active' : '' }}">
+          <option value="">— All Statuses —</option>
+          <option value="Received" {{ request('status') == 'Received' ? 'selected' : '' }}>Received</option>
+          <option value="In-Progress" {{ request('status') == 'In-Progress' ? 'selected' : '' }}>In-Progress</option>
+          <option value="Ready" {{ request('status') == 'Ready' ? 'selected' : '' }}>Ready for Pickup</option>
+          <option value="Delivered" {{ request('status') == 'Delivered' ? 'selected' : '' }}>Delivered</option>
+          <option value="Cancelled" {{ request('status') == 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
+        </select>
+      </div>
+
       @if(request()->hasAny(['search', 'status']))
-        <a href="{{ route('repairs.index') }}" class="btn btn-outline">Clear</a>
+        <a href="{{ route('repairs.index') }}" class="btn btn-ghost btn-xs">Clear</a>
       @endif
     </form>
+  </div>
 
+  <div class="toolbar-right">
     <button class="btn btn-primary" onclick="document.getElementById('newRepairModal').style.display='flex'">
-      + Log New Repair Ticket
+      + Log Repair Ticket
     </button>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table">
+  @if($repairs->isEmpty())
+    <div class="empty-state">No device repair jobs recorded.</div>
+  @else
+    <div class="table-wrap">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Ticket #</th>
-            <th>Customer Name</th>
+            <th>Customer</th>
             <th>Device Model</th>
-            <th>Issue Description</th>
-            <th>Estimated Cost</th>
-            <th>Amount Paid</th>
+            <th>Issue / Fault</th>
+            <th>Est. Cost</th>
+            <th>Paid</th>
             <th>Status</th>
             <th style="text-align:right;">Action</th>
           </tr>
         </thead>
         <tbody>
-          @forelse($repairs as $repair)
+          @foreach($repairs as $repair)
           <tr>
-            <td><code>#REP-{{ str_pad($repair->id, 5, '0', STR_PAD_LEFT) }}</code></td>
-            <td>
-              <strong>{{ $repair->customer_name }}</strong>
-              <div style="font-size:0.75rem; color:var(--text-dim);">{{ $repair->customer_phone ?? 'No phone' }}</div>
+            <td class="mono small dim">#REP-{{ str_pad($repair->id, 5, '0', STR_PAD_LEFT) }}</td>
+            <td class="bold accent-text">
+              {{ $repair->customer_name }}
+              <div class="dim small">{{ $repair->customer_phone ?? 'No phone' }}</div>
             </td>
-            <td><strong>{{ $repair->device_model }}</strong></td>
-            <td><span style="font-size:0.875rem;">{{ Str::limit($repair->issue_description, 40) }}</span></td>
-            <td>{{ money($repair->estimated_cost) }}</td>
-            <td><strong class="text-green">{{ money($repair->amount_paid) }}</strong></td>
+            <td class="bold">{{ $repair->device_model }}</td>
+            <td class="small dim">{{ Str::limit($repair->issue_description, 45) }}</td>
+            <td class="mono">{{ money($repair->estimated_cost) }}</td>
+            <td class="mono green-text">{{ money($repair->amount_paid) }}</td>
             <td>
               @php
                 $statusBadges = [
-                  'Received' => 'badge-purple',
-                  'In-Progress' => 'badge-yellow',
-                  'Ready' => 'badge-blue',
-                  'Delivered' => 'badge-green',
-                  'Cancelled' => 'badge-red',
+                  'Received' => 'stock-badge yellow',
+                  'In-Progress' => 'stock-badge blue',
+                  'Ready' => 'stock-badge green',
+                  'Delivered' => 'tag',
+                  'Cancelled' => 'stock-badge red',
                 ];
               @endphp
-              <span class="badge {{ $statusBadges[$repair->status] ?? 'badge-outline' }}">
+              <span class="{{ $statusBadges[$repair->status] ?? 'tag' }}">
                 {{ $repair->status }}
               </span>
             </td>
             <td style="text-align:right;">
-              <a href="{{ route('repairs.show', $repair->id) }}" class="btn btn-sm btn-secondary">Manage Ticket →</a>
+              <a href="{{ route('repairs.show', $repair->id) }}" class="btn btn-xs btn-outline">Manage Ticket →</a>
             </td>
           </tr>
-          @empty
-          <tr>
-            <td colspan="8" class="text-center text-dim p-4">No repair jobs found.</td>
-          </tr>
-          @endforelse
+          @endforeach
         </tbody>
       </table>
     </div>
-    <div class="p-3">
+    <div style="padding:16px;">
       {{ $repairs->links() }}
     </div>
-  </div>
+  @endif
 </div>
 
 <!-- Modal: Log Repair -->
-<div id="newRepairModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
-  <div class="card" style="width:100%; max-width:600px; margin:20px;">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Log New Device Repair</h3>
-      <button onclick="document.getElementById('newRepairModal').style.display='none'" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:var(--text-dim);">✕</button>
+<div id="newRepairModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Log Device Repair Ticket</h3>
+      <button class="modal-close" onclick="document.getElementById('newRepairModal').style.display='none'">✕</button>
     </div>
-    <div class="card-body">
-      <form method="POST" action="{{ route('repairs.store') }}">
-        @csrf
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Customer Name *</label>
-            <input type="text" name="customer_name" class="form-control" required placeholder="Full Name">
-          </div>
-          <div>
-            <label class="form-label">Customer Phone</label>
-            <input type="text" name="customer_phone" class="form-control" placeholder="08012345678">
-          </div>
+    <form method="POST" action="{{ route('repairs.store') }}" class="modal-form">
+      @csrf
+      <div class="form-row">
+        <div class="form-group">
+          <label>Customer Name *</label>
+          <input type="text" name="customer_name" required placeholder="Full Name">
         </div>
+        <div class="form-group">
+          <label>Customer Phone</label>
+          <input type="text" name="customer_phone" placeholder="08012345678">
+        </div>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Device Brand & Model *</label>
-            <input type="text" name="device_model" class="form-control" required placeholder="e.g. Samsung Galaxy S21">
-          </div>
-          <div>
-            <label class="form-label">Category *</label>
-            <input type="text" name="category" class="form-control" value="Screen Replacement" required>
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Device Brand & Model *</label>
+          <input type="text" name="device_model" required placeholder="e.g. Samsung Galaxy S21">
         </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <input type="text" name="category" value="Screen Replacement" required>
+        </div>
+      </div>
 
-        <div class="form-group mb-3">
-          <label class="form-label">Issue Description *</label>
-          <textarea name="issue_description" class="form-control" rows="3" required placeholder="Describe the fault, crack, battery issue, or diagnostic details..."></textarea>
-        </div>
+      <div class="form-group mb-3">
+        <label>Issue Description *</label>
+        <textarea name="issue_description" rows="3" required placeholder="Describe the fault, crack, battery issue, or diagnostic details..."></textarea>
+      </div>
 
-        <div class="grid-2-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
-          <div>
-            <label class="form-label">Estimated Repair Cost (₦)</label>
-            <input type="number" step="0.01" name="estimated_cost" class="form-control" value="0.00" min="0">
-          </div>
-          <div>
-            <label class="form-label">Advance Deposit Paid (₦)</label>
-            <input type="number" step="0.01" name="amount_paid" class="form-control" value="0.00" min="0">
-          </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Estimated Repair Cost (₦)</label>
+          <input type="number" step="0.01" name="estimated_cost" value="0.00" min="0">
         </div>
+        <div class="form-group">
+          <label>Advance Deposit Paid (₦)</label>
+          <input type="number" step="0.01" name="amount_paid" value="0.00" min="0">
+        </div>
+      </div>
 
-        <div style="text-align:right;">
-          <button type="button" class="btn btn-secondary" onclick="document.getElementById('newRepairModal').style.display='none'">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Repair Ticket</button>
-        </div>
-      </form>
-    </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('newRepairModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Repair Ticket</button>
+      </div>
+    </form>
   </div>
 </div>
 @endsection

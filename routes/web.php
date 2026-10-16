@@ -38,6 +38,7 @@ Route::middleware(['auth', \App\Http\Middleware\InactivityTimeout::class])->grou
         Route::post('/bulk-prices', [ProductController::class, 'bulkPricesUpdate'])->name('bulk_prices.update');
         Route::get('/low-stock', [ProductController::class, 'lowStock'])->name('low_stock');
         Route::get('/analyze', [ProductController::class, 'analyzeStock'])->name('analyze');
+        Route::get('/barcode/{product}', [ProductController::class, 'printBarcode'])->name('barcode');
     });
 
     // Product Attributes (Categories & Qualities)
@@ -91,6 +92,7 @@ Route::middleware(['auth', \App\Http\Middleware\InactivityTimeout::class])->grou
     // Reports (Admin)
     Route::prefix('reports')->name('reports.')->middleware(\App\Http\Middleware\CheckRole::class . ':admin')->group(function () {
         Route::get('/closing', [ReportController::class, 'closingReport'])->name('closing');
+        Route::get('/income-statement', [ReportController::class, 'incomeStatement'])->name('income_statement');
     });
 
     // User Management (Admin)
