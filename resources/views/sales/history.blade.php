@@ -3,17 +3,17 @@
 @section('content')
 <div class="stats-grid mb-4">
   <div class="stat-card accent">
-    <div class="stat-icon">💰</div>
+    <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg></div>
     <div class="stat-label">Total Selected Revenue</div>
     <div class="stat-value" title="{{ money($totalRevenue) }}">{{ shortMoney($totalRevenue) }}</div>
   </div>
   <div class="stat-card">
-    <div class="stat-icon">📦</div>
+    <div class="stat-icon amber"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path></svg></div>
     <div class="stat-label">Total Cost of Goods</div>
     <div class="stat-value" title="{{ money($totalCost) }}">{{ shortMoney($totalCost) }}</div>
   </div>
   <div class="stat-card">
-    <div class="stat-icon">📈</div>
+    <div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16v5"></path><path d="M16 14.639V21"></path><path d="M20 10.656V21"></path><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"></path><path d="M4 18.463V21"></path><path d="M8 14.656V21"></path></svg></div>
     <div class="stat-label">Gross Profit</div>
     <div class="stat-value green-text" title="{{ money($grossProfit) }}">{{ shortMoney($grossProfit) }}</div>
   </div>

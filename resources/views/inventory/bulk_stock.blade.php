@@ -31,9 +31,9 @@
           </thead>
           <tbody id="bulkRows">
             <tr class="stock-row">
-              <td>
-                <select name="items[0][product_id]" required>
-                  <option value="">-- Choose Product --</option>
+              <td style="min-width: 280px;">
+                <select name="items[0][product_id]" class="select2-search" data-placeholder="Search product by name, quality or SKU..." data-allow-clear="true" required>
+                  <option value=""></option>
                   @foreach($products as $product)
                     <option value="{{ $product->id }}">{{ $product->name }} [{{ $product->quality }}] (Stock: {{ $product->current_stock }} | SKU: {{ $product->sku }})</option>
                   @endforeach
@@ -61,20 +61,24 @@
   </div>
 </div>
 
+<template id="productOptionsTemplate">
+  <option value=""></option>
+  @foreach($products as $product)
+    <option value="{{ $product->id }}">{{ $product->name }} [{{ $product->quality }}] (Stock: {{ $product->current_stock }} | SKU: {{ $product->sku }})</option>
+  @endforeach
+</template>
+
 <script>
   let rowIndex = 1;
-  const productOptions = `@foreach($products as $product)<option value="{{ $product->id }}">{{ addslashes($product->name) }} [{{ addslashes($product->quality) }}] (Stock: {{ $product->current_stock }} | SKU: {{ $product->sku }})</option>@endforeach`;
 
   function addRow() {
     const tbody = document.getElementById('bulkRows');
+    const optionsTemplate = document.getElementById('productOptionsTemplate');
     const tr = document.createElement('tr');
     tr.className = 'stock-row';
     tr.innerHTML = `
-      <td>
-        <select name="items[${rowIndex}][product_id]" required>
-          <option value="">-- Choose Product --</option>
-          ${productOptions}
-        </select>
+      <td style="min-width: 280px;">
+        <select name="items[${rowIndex}][product_id]" class="select2-search" data-placeholder="Search product by name, quality or SKU..." data-allow-clear="true" required></select>
       </td>
       <td>
         <input type="number" name="items[${rowIndex}][quantity]" min="1" required placeholder="0">
@@ -86,14 +90,24 @@
         <button type="button" class="btn btn-xs btn-danger" onclick="removeRow(this)">Remove</button>
       </td>
     `;
+    const select = tr.querySelector('select');
+    select.appendChild(optionsTemplate.content.cloneNode(true));
     tbody.appendChild(tr);
+    if (window.initSearchableSelects) {
+      window.initSearchableSelects(tr);
+    }
     rowIndex++;
   }
 
   function removeRow(btn) {
     const rows = document.querySelectorAll('#bulkRows tr');
     if (rows.length > 1) {
-      btn.closest('tr').remove();
+      const tr = btn.closest('tr');
+      const select = tr.querySelector('select.select2-hidden-accessible');
+      if (select && window.jQuery && jQuery.fn.select2) {
+        jQuery(select).select2('destroy');
+      }
+      tr.remove();
     } else {
       alert('You must submit at least one product row.');
     }

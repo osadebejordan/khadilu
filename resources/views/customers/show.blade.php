@@ -6,7 +6,7 @@
   <div>
     <div class="card mb-4">
       <div class="card-header">
-        <h3>🛒 Stock Outflow & Purchases</h3>
+        <h3 style="display:flex; align-items:center; gap:8px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hub-ink-muted);" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg> Stock Outflow &amp; Purchases</h3>
       </div>
       @if($outflows->isEmpty())
         <div class="empty-state">No purchases recorded for this customer.</div>
@@ -45,7 +45,7 @@
 
     <div class="card">
       <div class="card-header">
-        <h3>💵 Debt Payment History</h3>
+        <h3 style="display:flex; align-items:center; gap:8px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hub-ink-muted);" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg> Debt Payment History</h3>
       </div>
       @if($payments->isEmpty())
         <div class="empty-state">No debt payment receipts recorded yet.</div>

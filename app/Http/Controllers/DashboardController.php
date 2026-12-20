@@ -3,18 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Models\StockOutflow;
-use App\Models\StockInflow;
 use App\Models\Repair;
-use App\Models\BusinessExpense;
-use App\Models\Customer;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Models\StockInflow;
+use App\Models\StockOutflow;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
         $today = Carbon::today();
         $startOfMonth = Carbon::now()->startOfMonth();
@@ -31,8 +30,8 @@ class DashboardController extends Controller
         $products = Product::where('is_deleted', false)->get();
         $totalProductsCount = $products->count();
         $totalStockUnits = $products->sum('current_stock');
-        $totalSellingValue = $products->sum(fn($p) => $p->selling_price * $p->current_stock);
-        $totalCostValue = $products->sum(fn($p) => $p->cost_price * $p->current_stock);
+        $totalSellingValue = $products->sum(fn ($p) => $p->selling_price * $p->current_stock);
+        $totalCostValue = $products->sum(fn ($p) => $p->cost_price * $p->current_stock);
 
         // Outstanding Customer Debt
         $totalDebt = DB::table('view_customer_balances')->where('balance', '>', 0)->sum('balance');
@@ -42,7 +41,14 @@ class DashboardController extends Controller
             ->whereColumn('current_stock', '<=', 'low_stock_threshold')
             ->orderBy('current_stock', 'asc')
             ->take(5)
-            ->get();
+            ->get(['id', 'name', 'brand', 'quality', 'current_stock'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'brand' => $product->brand,
+                'quality' => $product->quality,
+                'currentStock' => (int) $product->current_stock,
+            ]);
 
         $outOfStockCount = Product::where('is_deleted', false)->where('current_stock', 0)->count();
 
@@ -50,13 +56,29 @@ class DashboardController extends Controller
         $recentSales = StockOutflow::with('product')
             ->latest()
             ->take(6)
-            ->get();
+            ->get()
+            ->map(fn (StockOutflow $sale): array => [
+                'productName' => $sale->product?->name ?? 'Device Item',
+                'quality' => $sale->product?->quality,
+                'quantity' => (int) $sale->quantity,
+                'totalAmount' => (float) $sale->total_amount,
+                'customerName' => $sale->customer_name,
+                'createdAt' => $sale->created_at->diffForHumans(),
+            ]);
 
         // Recent Inflows (Stock Entry)
         $recentInflows = StockInflow::with('product')
             ->latest()
             ->take(4)
-            ->get();
+            ->get()
+            ->map(fn (StockInflow $inflow): array => [
+                'productName' => $inflow->product?->name ?? 'Product',
+                'quality' => $inflow->product?->quality ?? 'Original',
+                'brand' => $inflow->product?->brand,
+                'supplier' => $inflow->supplier,
+                'quantity' => (int) $inflow->quantity,
+                'createdAt' => $inflow->created_at->diffForHumans(),
+            ]);
 
         // 7-Day Sales Performance Chart Data
         $chartLabels = [];
@@ -83,14 +105,13 @@ class DashboardController extends Controller
             'Delivered' => Repair::where('status', 'Delivered')->count(),
         ];
 
-        return view('dashboard', compact(
+        return Inertia::render('Dashboard', compact(
             'todayRevenue',
             'todayTxnCount',
             'monthRevenue',
             'totalProductsCount',
             'totalStockUnits',
             'totalSellingValue',
-            'totalCostValue',
             'totalDebt',
             'lowStockProducts',
             'outOfStockCount',

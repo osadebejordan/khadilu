@@ -6,7 +6,7 @@
   <div>
     <div class="card mb-4" style="overflow:visible;">
       <div class="card-header">
-        <h3>🔍 Add Items to Cart</h3>
+        <h3 style="display:flex; align-items:center; gap:8px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hub-ink-muted);" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg> Add Items to Cart</h3>
       </div>
       <div style="padding: 16px 20px; position:relative;">
         <div class="search-box-wrapper" style="max-width:100%;">
@@ -18,7 +18,7 @@
 
     <div class="card">
       <div class="card-header">
-        <h3>🛒 Current Cart Items</h3>
+        <h3 style="display:flex; align-items:center; gap:8px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hub-ink-muted);" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg> Current Cart Items</h3>
       </div>
       <div class="table-wrap">
         <table class="data-table" id="cartTable">
@@ -58,8 +58,8 @@
 
           <div class="form-group">
             <label>Link Customer Account (Debt Ledger)</label>
-            <select id="customer_id">
-              <option value="">— Unlinked Walk-in —</option>
+            <select id="customer_id" class="select2-search" data-placeholder="Search customer by name or phone..." data-allow-clear="true">
+              <option value=""></option>
               @foreach($customers as $c)
                 <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?? 'No Phone' }})</option>
               @endforeach
@@ -69,9 +69,9 @@
           <div class="form-group">
             <label>Payment Method *</label>
             <select id="payment_method" required>
-              <option value="Cash">💵 Cash</option>
-              <option value="Transfer">🏦 Bank Transfer</option>
-              <option value="POS">💳 POS Terminal</option>
+              <option value="Cash">Cash</option>
+              <option value="Transfer">Bank Transfer</option>
+              <option value="POS">POS Terminal</option>
               <option value="Other">Other</option>
             </select>
           </div>

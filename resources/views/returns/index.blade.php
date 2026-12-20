@@ -84,8 +84,8 @@
       @csrf
       <div class="form-group mb-3">
         <label>Product Item *</label>
-        <select name="product_id" required>
-          <option value="">-- Choose Product --</option>
+        <select name="product_id" class="select2-search" data-placeholder="Search product by name or SKU..." data-allow-clear="true" required>
+          <option value=""></option>
           @foreach($products as $p)
             <option value="{{ $p->id }}">{{ $p->name }} (SKU: {{ $p->sku }})</option>
           @endforeach
@@ -94,8 +94,8 @@
 
       <div class="form-group mb-3">
         <label>Customer (Optional)</label>
-        <select name="customer_id">
-          <option value="">Walk-in / Unlinked Customer</option>
+        <select name="customer_id" class="select2-search" data-placeholder="Walk-in / Unlinked Customer" data-allow-clear="true">
+          <option value=""></option>
           @foreach($customers as $c)
             <option value="{{ $c->id }}">{{ $c->name }}</option>
           @endforeach

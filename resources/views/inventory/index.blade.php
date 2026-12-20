@@ -40,7 +40,7 @@
     </div>
 
     @if(auth()->user()->isAdmin())
-      <a href="{{ route('inventory.analyze') }}" class="btn btn-outline" style="margin-right: 8px;">📊 Stock Valuation</a>
+      <a href="{{ route('inventory.analyze') }}" class="btn btn-outline"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16v5"></path><path d="M16 14.639V21"></path><path d="M20 10.656V21"></path><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"></path><path d="M4 18.463V21"></path><path d="M8 14.656V21"></path></svg> Stock Valuation</a>
       <button class="btn btn-primary" onclick="document.getElementById('addProductModal').style.display='flex'">Register Device</button>
     @endif
   </div>
@@ -151,7 +151,7 @@
       <div class="form-row">
         <div class="form-group">
           <label>Category</label>
-          <select name="category" required>
+          <select name="category" class="select2-search" required>
             @foreach($categories as $cat)
               <option value="{{ $cat->name }}">{{ $cat->name }}</option>
             @endforeach
@@ -159,7 +159,7 @@
         </div>
         <div class="form-group">
           <label>Variant / Quality</label>
-          <select name="quality" required>
+          <select name="quality" class="select2-search" required>
             @foreach($qualities as $q)
               <option value="{{ $q->name }}">{{ $q->name }}</option>
             @endforeach
@@ -227,7 +227,7 @@
       <div class="form-row">
         <div class="form-group">
           <label>Category</label>
-          <select id="edit_category" name="category" required>
+          <select id="edit_category" name="category" class="select2-search" required>
             @foreach($categories as $cat)
               <option value="{{ $cat->name }}">{{ $cat->name }}</option>
             @endforeach
@@ -235,7 +235,7 @@
         </div>
         <div class="form-group">
           <label>Quality Grade</label>
-          <select id="edit_quality" name="quality" required>
+          <select id="edit_quality" name="quality" class="select2-search" required>
             @foreach($qualities as $q)
               <option value="{{ $q->name }}">{{ $q->name }}</option>
             @endforeach
@@ -274,6 +274,10 @@
     document.getElementById('edit_brand').value = product.brand || '';
     document.getElementById('edit_category').value = product.category;
     document.getElementById('edit_quality').value = product.quality;
+    if (window.jQuery && jQuery.fn.select2) {
+      jQuery('#edit_category').trigger('change.select2');
+      jQuery('#edit_quality').trigger('change.select2');
+    }
     document.getElementById('edit_cost_price').value = product.cost_price;
     document.getElementById('edit_selling_price').value = product.selling_price;
     document.getElementById('edit_low_stock_threshold').value = product.low_stock_threshold;

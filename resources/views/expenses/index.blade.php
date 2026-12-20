@@ -3,7 +3,7 @@
 @section('content')
 <div class="stats-grid mb-4">
   <div class="stat-card danger">
-    <div class="stat-icon">💸</div>
+    <div class="stat-icon rose"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg></div>
     <div class="stat-label">Total Filtered Expenses</div>
     <div class="stat-value mono red-text" title="{{ money($totalExpenses) }}">{{ shortMoney($totalExpenses) }}</div>
   </div>
