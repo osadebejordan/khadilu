@@ -133,7 +133,7 @@ class ProductController extends Controller
 
     public function bulkStockStore(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'items' => 'required|array',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -141,11 +141,17 @@ class ProductController extends Controller
             'supplier' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($request) {
-            foreach ($request->items as $item) {
-                if (empty($item['quantity']) || $item['quantity'] <= 0) continue;
+        $items = collect($validated['items'])
+            ->sortBy(fn (array $item): int => (int) $item['product_id'])
+            ->values();
 
-                $product = Product::findOrFail($item['product_id']);
+        DB::transaction(function () use ($request, $items) {
+            foreach ($items as $item) {
+                if (empty($item['quantity']) || $item['quantity'] <= 0) {
+                    continue;
+                }
+
+                $product = Product::query()->lockForUpdate()->findOrFail($item['product_id']);
                 $costPerUnit = (float) $item['cost_per_unit'];
                 $qty = (int) $item['quantity'];
                 $totalCost = $costPerUnit * $qty;
