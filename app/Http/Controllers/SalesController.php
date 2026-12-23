@@ -182,11 +182,10 @@ class SalesController extends Controller
             });
         }
 
-        $outflows = $query->latest()->paginate(25)->withQueryString();
-
         $totalRevenue = $query->sum('total_amount');
         $totalCost = $query->sum(DB::raw('cost_price * quantity'));
         $grossProfit = $totalRevenue - $totalCost;
+        $outflows = $query->latest()->paginate(25)->withQueryString();
 
         return view('sales.history', compact('outflows', 'totalRevenue', 'totalCost', 'grossProfit'));
     }

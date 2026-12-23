@@ -114,6 +114,38 @@ class SalesControllerTest extends TestCase
         $this->assertSame(2, $product->fresh()->current_stock);
     }
 
+    public function test_sales_history_totals_include_records_from_later_pages(): void
+    {
+        $user = User::query()->create([
+            'username' => 'sales-history-admin',
+            'full_name' => 'Sales History Admin',
+            'password' => 'test-password',
+            'role' => 'admin',
+        ]);
+        $product = $this->createProduct();
+
+        for ($index = 0; $index < 26; $index++) {
+            StockOutflow::query()->create([
+                'product_id' => $product->id,
+                'user_id' => $user->id,
+                'quantity' => 1,
+                'cost_price' => 4,
+                'price_per_unit' => 10,
+                'total_amount' => 10,
+                'customer_name' => 'History customer',
+                'payment_method' => 'Cash',
+            ]);
+        }
+
+        $response = $this->actingAs($user)->get(route('sales.history', ['page' => 2]));
+
+        $response->assertOk();
+        $this->assertSame(2, $response->viewData('outflows')->currentPage());
+        $this->assertSame(260.0, (float) $response->viewData('totalRevenue'));
+        $this->assertSame(104.0, (float) $response->viewData('totalCost'));
+        $this->assertSame(156.0, (float) $response->viewData('grossProfit'));
+    }
+
     private function createStaffUser(): User
     {
         return User::query()->create([

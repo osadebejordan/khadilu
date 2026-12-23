@@ -21,8 +21,8 @@ class ExpenseController extends Controller
                   ->whereYear('expense_date', date('Y', strtotime($request->month)));
         }
 
-        $expenses = $query->latest('expense_date')->paginate(20)->withQueryString();
         $totalExpenses = $query->sum('amount');
+        $expenses = $query->latest('expense_date')->paginate(20)->withQueryString();
 
         return view('expenses.index', compact('expenses', 'totalExpenses'));
     }
