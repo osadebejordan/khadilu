@@ -11,7 +11,7 @@ RUN npm run build
 FROM php:8.3-apache-bookworm
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libonig-dev libpq-dev \
+    && apt-get install -y --no-install-recommends libonig-dev libpq-dev unzip \
     && docker-php-ext-install mbstring pdo_pgsql \
     && a2enmod rewrite \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf \
