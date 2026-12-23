@@ -33,4 +33,4 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 EXPOSE 10000
 
-CMD ["apache2-foreground"]
+CMD php artisan migrate --force && apache2-foreground
