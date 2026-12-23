@@ -4,7 +4,7 @@
 <div class="dash-grid" style="align-items: start;">
   <!-- Left Column: Search & Cart Table -->
   <div>
-    <div class="card mb-4" style="overflow:visible;">
+    <div class="card mb-4 pos-search-card" style="overflow:visible;">
       <div class="card-header">
         <h3 style="display:flex; align-items:center; gap:8px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hub-ink-muted);" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg> Add Items to Cart</h3>
       </div>
