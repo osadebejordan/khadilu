@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StockReturn;
-use App\Models\Product;
 use App\Models\Customer;
-use App\Models\StockOutflow;
+use App\Models\Product;
+use App\Models\StockReturn;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ReturnController extends Controller
 {
@@ -40,27 +41,36 @@ class ReturnController extends Controller
         return back()->with('success', 'Return request logged (Status: Pending Approval).');
     }
 
-    public function updateStatus(Request $request, StockReturn $returnItem)
+    public function updateStatus(Request $request, StockReturn $returnItem): RedirectResponse
     {
         $validated = $request->validate([
             'status' => 'required|in:Approved,Rejected',
         ]);
 
-        DB::transaction(function () use ($returnItem, $validated) {
-            $oldStatus = $returnItem->status;
-            $newStatus = $validated['status'];
+        DB::transaction(function () use ($returnItem, $validated): void {
+            $lockedReturn = StockReturn::query()
+                ->lockForUpdate()
+                ->findOrFail($returnItem->getKey());
 
-            $returnItem->status = $newStatus;
-            $returnItem->save();
-
-            // If approving return, restore product inventory
-            if ($oldStatus !== 'Approved' && $newStatus === 'Approved') {
-                $product = Product::findOrFail($returnItem->product_id);
-                $product->current_stock += $returnItem->quantity;
-                $product->save();
+            if ($lockedReturn->status !== 'Pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending returns can be approved or rejected.',
+                ]);
             }
 
-            logActivity('Stock Return Status', 'stock_returns', $returnItem->id, "Return #{$returnItem->id} marked as {$newStatus}");
+            $newStatus = $validated['status'];
+
+            $lockedReturn->status = $newStatus;
+            $lockedReturn->save();
+
+            if ($newStatus === 'Approved') {
+                $product = Product::query()
+                    ->lockForUpdate()
+                    ->findOrFail($lockedReturn->product_id);
+                $product->increment('current_stock', $lockedReturn->quantity);
+            }
+
+            logActivity('Stock Return Status', 'stock_returns', $lockedReturn->id, "Return #{$lockedReturn->id} marked as {$newStatus}");
         });
 
         return back()->with('success', "Stock return marked as {$validated['status']}.");

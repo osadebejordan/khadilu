@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Customer Debt Ledger — ' . $customer->name])
 
 @section('content')
-<div class="dash-grid" style="grid-template-columns: 1.5fr 1fr; align-items: start;">
+<div class="dash-grid" style="align-items: start;">
   <!-- Left Column: Transactions & Payment Receipts -->
   <div>
     <div class="card mb-4">

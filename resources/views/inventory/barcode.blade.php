@@ -37,6 +37,11 @@
       letter-spacing: 0.1em;
       margin-top: 2px;
     }
+    .barcode-sticker svg { max-width: 100%; height: auto; }
+    @media screen and (max-width: 320px) {
+      body { margin: 8px; }
+      .barcode-sticker { width: min(240px, 100%); box-sizing: border-box; }
+    }
     @media print {
       .no-print { display: none; }
       body { margin: 0; }

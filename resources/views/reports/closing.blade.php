@@ -41,7 +41,7 @@
   </div>
 </div>
 
-<div class="dash-grid" style="grid-template-columns: 1fr 1fr; align-items: start;">
+<div class="dash-grid dash-grid--equal" style="align-items: start;">
   <!-- Payment Method Breakdown -->
   <div class="card">
     <div class="card-header">

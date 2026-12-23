@@ -66,9 +66,13 @@
             <th>Category</th>
             <th>Quality</th>
             <th>Stock</th>
-            <th>Cost Price</th>
+            @if(auth()->user()->role !== 'staff')
+              <th>Cost Price</th>
+            @endif
             <th>Selling Price</th>
-            <th>Margin</th>
+            @if(auth()->user()->role !== 'staff')
+              <th>Margin</th>
+            @endif
             <th style="text-align:right;">Actions</th>
           </tr>
         </thead>
@@ -93,14 +97,20 @@
                 {{ $product->current_stock == 0 ? 'OUT' : $product->current_stock }}
               </span>
             </td>
-            <td class="mono">{{ money($product->cost_price) }}</td>
+            @if(auth()->user()->role !== 'staff')
+              <td class="mono">{{ money($product->cost_price) }}</td>
+            @endif
             <td class="mono accent-text"><strong>{{ money($product->selling_price) }}</strong></td>
-            <td class="mono {{ $product->margin_amount >= 0 ? 'green-text' : 'red-text' }}">
-              {{ money($product->margin_amount) }} <span class="dim small">({{ $product->margin_percentage }}%)</span>
-            </td>
+            @if(auth()->user()->role !== 'staff')
+              <td class="mono {{ $product->margin_amount >= 0 ? 'green-text' : 'red-text' }}">
+                {{ money($product->margin_amount) }} <span class="dim small">({{ $product->margin_percentage }}%)</span>
+              </td>
+            @endif
             <td style="text-align:right;">
               <div class="action-btns" style="justify-content:flex-end;">
-                <button class="btn btn-xs btn-ghost" onclick='openEditModal({{ json_encode($product) }})'>Edit</button>
+                @if(auth()->user()->isAdmin())
+                  <button class="btn btn-xs btn-ghost" onclick='openEditModal({{ json_encode($product) }})'>Edit</button>
+                @endif
                 <a href="{{ route('inventory.barcode', $product->id) }}" class="btn btn-xs btn-outline" target="_blank" title="Print Barcode Tag">🏷 Barcode</a>
                 <a href="{{ route('inventory.bulk_stock') }}" class="btn btn-xs btn-ghost">+ Stock</a>
                 @if(auth()->user()->isAdmin())
@@ -123,6 +133,7 @@
   @endif
 </div>
 
+@if(auth()->user()->isAdmin())
 <!-- Modal: Add Product -->
 <div id="addProductModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
   <div class="modal">
@@ -284,4 +295,5 @@
     document.getElementById('editProductModal').style.display = 'flex';
   }
 </script>
+@endif
 @endsection

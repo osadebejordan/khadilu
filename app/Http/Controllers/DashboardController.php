@@ -15,28 +15,12 @@ class DashboardController extends Controller
 {
     public function index(): Response
     {
-        $today = Carbon::today();
-        $startOfMonth = Carbon::now()->startOfMonth();
+        $canViewFinancials = in_array(auth()->user()->role, ['admin', 'sub-admin'], true);
 
-        // Today sales & revenue
-        $todaySales = StockOutflow::whereDate('created_at', $today);
-        $todayRevenue = $todaySales->sum('total_amount');
-        $todayTxnCount = $todaySales->count();
-
-        // Monthly revenue
-        $monthRevenue = StockOutflow::where('created_at', '>=', $startOfMonth)->sum('total_amount');
-
-        // Inventory assets
         $products = Product::where('is_deleted', false)->get();
         $totalProductsCount = $products->count();
         $totalStockUnits = $products->sum('current_stock');
-        $totalSellingValue = $products->sum(fn ($p) => $p->selling_price * $p->current_stock);
-        $totalCostValue = $products->sum(fn ($p) => $p->cost_price * $p->current_stock);
 
-        // Outstanding Customer Debt
-        $totalDebt = DB::table('view_customer_balances')->where('balance', '>', 0)->sum('balance');
-
-        // Low stock products
         $lowStockProducts = Product::where('is_deleted', false)
             ->whereColumn('current_stock', '<=', 'low_stock_threshold')
             ->orderBy('current_stock', 'asc')
@@ -52,21 +36,6 @@ class DashboardController extends Controller
 
         $outOfStockCount = Product::where('is_deleted', false)->where('current_stock', 0)->count();
 
-        // Recent Outflows (Sales)
-        $recentSales = StockOutflow::with('product')
-            ->latest()
-            ->take(6)
-            ->get()
-            ->map(fn (StockOutflow $sale): array => [
-                'productName' => $sale->product?->name ?? 'Device Item',
-                'quality' => $sale->product?->quality,
-                'quantity' => (int) $sale->quantity,
-                'totalAmount' => (float) $sale->total_amount,
-                'customerName' => $sale->customer_name,
-                'createdAt' => $sale->created_at->diffForHumans(),
-            ]);
-
-        // Recent Inflows (Stock Entry)
         $recentInflows = StockInflow::with('product')
             ->latest()
             ->take(4)
@@ -80,24 +49,6 @@ class DashboardController extends Controller
                 'createdAt' => $inflow->created_at->diffForHumans(),
             ]);
 
-        // 7-Day Sales Performance Chart Data
-        $chartLabels = [];
-        $chartValues = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $chartLabels[] = $date->format('D (d M)');
-            $val = StockOutflow::whereDate('created_at', $date)->sum('total_amount');
-            $chartValues[] = (float) $val;
-        }
-
-        // Payment Method Breakdown for Doughnut Chart
-        $paymentMethodsData = [
-            'Cash' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'Cash')->sum('total_amount'),
-            'Transfer' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'Transfer')->sum('total_amount'),
-            'POS' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'POS')->sum('total_amount'),
-        ];
-
-        // Repair Status Breakdown for Doughnut Chart
         $repairStatusData = [
             'Received' => Repair::where('status', 'Received')->count(),
             'In-Progress' => Repair::where('status', 'In-Progress')->count(),
@@ -105,22 +56,59 @@ class DashboardController extends Controller
             'Delivered' => Repair::where('status', 'Delivered')->count(),
         ];
 
-        return Inertia::render('Dashboard', compact(
-            'todayRevenue',
-            'todayTxnCount',
-            'monthRevenue',
-            'totalProductsCount',
-            'totalStockUnits',
-            'totalSellingValue',
-            'totalDebt',
-            'lowStockProducts',
-            'outOfStockCount',
-            'recentSales',
-            'recentInflows',
-            'chartLabels',
-            'chartValues',
-            'paymentMethodsData',
-            'repairStatusData'
-        ));
+        $dashboardData = [
+            'canViewFinancials' => $canViewFinancials,
+            'totalProductsCount' => $totalProductsCount,
+            'totalStockUnits' => $totalStockUnits,
+            'lowStockProducts' => $lowStockProducts,
+            'outOfStockCount' => $outOfStockCount,
+            'recentInflows' => $recentInflows,
+            'repairStatusData' => $repairStatusData,
+        ];
+
+        if ($canViewFinancials) {
+            $today = Carbon::today();
+            $startOfMonth = Carbon::now()->startOfMonth();
+            $todaySales = StockOutflow::whereDate('created_at', $today);
+            $totalSellingValue = $products->sum(fn (Product $product): float => $product->selling_price * $product->current_stock);
+            $recentSales = StockOutflow::with('product')
+                ->latest()
+                ->take(6)
+                ->get()
+                ->map(fn (StockOutflow $sale): array => [
+                    'productName' => $sale->product?->name ?? 'Device Item',
+                    'quality' => $sale->product?->quality,
+                    'quantity' => (int) $sale->quantity,
+                    'totalAmount' => (float) $sale->total_amount,
+                    'customerName' => $sale->customer_name,
+                    'createdAt' => $sale->created_at->diffForHumans(),
+                ]);
+            $chartLabels = [];
+            $chartValues = [];
+
+            for ($i = 6; $i >= 0; $i--) {
+                $date = Carbon::today()->subDays($i);
+                $chartLabels[] = $date->format('D (d M)');
+                $chartValues[] = (float) StockOutflow::whereDate('created_at', $date)->sum('total_amount');
+            }
+
+            $dashboardData += [
+                'todayRevenue' => $todaySales->sum('total_amount'),
+                'todayTxnCount' => $todaySales->count(),
+                'monthRevenue' => StockOutflow::where('created_at', '>=', $startOfMonth)->sum('total_amount'),
+                'totalSellingValue' => $totalSellingValue,
+                'totalDebt' => DB::table('view_customer_balances')->where('balance', '>', 0)->sum('balance'),
+                'recentSales' => $recentSales,
+                'chartLabels' => $chartLabels,
+                'chartValues' => $chartValues,
+                'paymentMethodsData' => [
+                    'Cash' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'Cash')->sum('total_amount'),
+                    'Transfer' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'Transfer')->sum('total_amount'),
+                    'POS' => (float) StockOutflow::where('created_at', '>=', $startOfMonth)->where('payment_method', 'POS')->sum('total_amount'),
+                ],
+            ];
+        }
+
+        return Inertia::render('Dashboard', $dashboardData);
     }
 }

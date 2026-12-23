@@ -11,7 +11,7 @@ class CheckRole
 {
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('login');
         }
 
@@ -21,6 +21,6 @@ class CheckRole
             return $next($request);
         }
 
-        return redirect()->route('dashboard')->with('error', 'Access denied. Administrator privileges required.');
+        return redirect()->route('dashboard')->with('error', 'Access denied. Contact an administrator if you need access.');
     }
 }

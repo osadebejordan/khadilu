@@ -53,7 +53,7 @@
         </table>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+      <div class="stock-entry-actions">
         <button type="button" class="btn btn-ghost" onclick="addRow()">+ Add Another Product Row</button>
         <button type="submit" class="btn btn-primary" style="padding:10px 24px; font-weight:800;">Submit Stock Entry →</button>
       </div>

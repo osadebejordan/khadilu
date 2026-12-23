@@ -48,7 +48,7 @@ const navigation = [
             { label: 'Dashboard', href: '/', icon: LayoutDashboard, active: true },
             { label: 'Inventory', href: '/inventory', icon: Boxes },
             { label: 'Stock entry', href: '/inventory/bulk-stock', icon: PackagePlus },
-            { label: 'Bulk pricing', href: '/inventory/bulk-prices', icon: Banknote },
+            { label: 'Bulk pricing', href: '/inventory/bulk-prices', icon: Banknote, roles: ['admin'] },
         ],
     },
     {
@@ -56,24 +56,27 @@ const navigation = [
         items: [
             { label: 'Point of sale', href: '/sales/pos', icon: ShoppingBag },
             { label: 'Repairs', href: '/repairs', icon: Wrench },
-            { label: 'Returns', href: '/returns', icon: ArrowDownToLine },
-            { label: 'Customers & debts', href: '/customers', icon: UsersRound },
+            { label: 'Returns', href: '/returns', icon: ArrowDownToLine, roles: ['admin', 'sub-admin'] },
+            { label: 'Customers & debts', href: '/customers', icon: UsersRound, roles: ['admin', 'sub-admin'] },
         ],
     },
     {
         label: 'Insights',
         items: [
-            { label: 'Sales history', href: '/sales/history', icon: ClipboardList },
+            { label: 'Sales history', href: '/sales/history', icon: ClipboardList, roles: ['admin', 'sub-admin'] },
         ],
     },
+];
+
+const managementNavigation = [
+    { label: 'Daily closing', href: '/reports/closing', icon: CalendarDays },
+    { label: 'Income statement', href: '/reports/income-statement', icon: CircleDollarSign },
+    { label: 'Expenses', href: '/expenses', icon: CreditCard },
 ];
 
 const adminNavigation = [
     { label: 'Low stock', href: '/inventory/low-stock', icon: Package },
     { label: 'Stock analysis', href: '/inventory/analyze', icon: ChartNoAxesCombined },
-    { label: 'Daily closing', href: '/reports/closing', icon: CalendarDays },
-    { label: 'Income statement', href: '/reports/income-statement', icon: CircleDollarSign },
-    { label: 'Expenses', href: '/expenses', icon: CreditCard },
     { label: 'Product attributes', href: '/attributes', icon: Search },
     { label: 'Audit log', href: '/audit-log', icon: Activity },
     { label: 'Manage users', href: '/users', icon: ShieldCheck },
@@ -201,6 +204,7 @@ function ThemeSelector() {
 
 function Sidebar({ user, csrfToken, isOpen, onNavigate }) {
     const isAdmin = user?.role === 'admin';
+    const canViewManagement = ['admin', 'sub-admin'].includes(user?.role);
     const initials = user?.full_name?.trim()?.charAt(0)?.toUpperCase() || 'K';
 
     return (
@@ -215,14 +219,27 @@ function Sidebar({ user, csrfToken, isOpen, onNavigate }) {
                 </a>
 
                 <nav className="hub-nav" aria-label="Main navigation">
-                    {navigation.map((group) => (
-                        <div className="hub-nav-group" key={group.label}>
-                            <div className="hub-nav-label">{group.label}</div>
-                            {group.items.map((item) => (
+                    {navigation.map((group) => {
+                        const visibleItems = group.items.filter((item) => !item.roles || item.roles.includes(user?.role));
+
+                        return visibleItems.length > 0 && (
+                            <div className="hub-nav-group" key={group.label}>
+                                <div className="hub-nav-label">{group.label}</div>
+                                {visibleItems.map((item) => (
+                                    <NavigationLink item={item} key={item.label} onNavigate={onNavigate} />
+                                ))}
+                            </div>
+                        );
+                    })}
+
+                    {canViewManagement && (
+                        <div className="hub-nav-group">
+                            <div className="hub-nav-label">Management</div>
+                            {managementNavigation.map((item) => (
                                 <NavigationLink item={item} key={item.label} onNavigate={onNavigate} />
                             ))}
                         </div>
-                    ))}
+                    )}
 
                     {isAdmin && (
                         <div className="hub-nav-group">
@@ -528,6 +545,7 @@ export default function Dashboard({
     auth,
     csrfToken,
     flash,
+    canViewFinancials,
     todayRevenue,
     todayTxnCount,
     monthRevenue,
@@ -591,52 +609,56 @@ export default function Dashboard({
                         <a className="hub-primary-button" href="/inventory/bulk-stock"><PackagePlus size={15} /> Receive stock</a>
                     </div>
 
-                    <div className="hub-stats-grid">
-                        <StatCard
-                            label="Today's revenue"
-                            value={todayRevenue}
-                            detail={<><strong>{todayTxnCount} sales</strong> recorded today</>}
-                            icon={Banknote}
-                            tone=""
-                            href="/sales/history"
-                        />
-                        <StatCard
-                            label="Monthly revenue"
-                            value={monthRevenue}
-                            detail={<><strong>{totalProductsCount}</strong> products in your catalogue</>}
-                            icon={ChartNoAxesCombined}
-                            tone="blue"
-                            href="/reports/closing"
-                        />
-                        <StatCard
-                            label="Inventory retail value"
-                            value={totalSellingValue}
-                            detail={<><strong>{Number(totalStockUnits).toLocaleString()}</strong> units on hand</>}
-                            icon={Boxes}
-                            tone="amber"
-                            href="/inventory"
-                        />
-                        <StatCard
-                            label="Customer balances"
-                            value={totalDebt}
-                            detail={<><strong>{outOfStockCount} out of stock</strong> products</>}
-                            icon={BriefcaseBusiness}
-                            tone="rose"
-                            href="/customers"
-                        />
-                    </div>
+                    {canViewFinancials && (
+                        <div className="hub-stats-grid">
+                            <StatCard
+                                label="Today's revenue"
+                                value={todayRevenue}
+                                detail={<><strong>{todayTxnCount} sales</strong> recorded today</>}
+                                icon={Banknote}
+                                tone=""
+                                href="/sales/history"
+                            />
+                            <StatCard
+                                label="Monthly revenue"
+                                value={monthRevenue}
+                                detail={<><strong>{totalProductsCount}</strong> products in your catalogue</>}
+                                icon={ChartNoAxesCombined}
+                                tone="blue"
+                                href="/reports/closing"
+                            />
+                            <StatCard
+                                label="Inventory retail value"
+                                value={totalSellingValue}
+                                detail={<><strong>{Number(totalStockUnits).toLocaleString()}</strong> units on hand</>}
+                                icon={Boxes}
+                                tone="amber"
+                                href="/inventory"
+                            />
+                            <StatCard
+                                label="Customer balances"
+                                value={totalDebt}
+                                detail={<><strong>{outOfStockCount} out of stock</strong> products</>}
+                                icon={BriefcaseBusiness}
+                                tone="rose"
+                                href="/customers"
+                            />
+                        </div>
+                    )}
 
-                    <div className="hub-overview-grid">
-                        <section className="hub-panel">
-                            <div className="hub-panel-header">
-                                <div>
-                                    <div className="hub-panel-title"><Gauge size={16} /> Sales performance</div>
-                                    <div className="hub-panel-subtitle">A closer look at your revenue this week</div>
+                    <div className={`hub-overview-grid${canViewFinancials ? '' : ' hub-operational-grid'}`}>
+                        {canViewFinancials && (
+                            <section className="hub-panel">
+                                <div className="hub-panel-header">
+                                    <div>
+                                        <div className="hub-panel-title"><Gauge size={16} /> Sales performance</div>
+                                        <div className="hub-panel-subtitle">A closer look at your revenue this week</div>
+                                    </div>
+                                    <a className="hub-panel-action" href="/sales/history">All sales <ArrowRight size={13} /></a>
                                 </div>
-                                <a className="hub-panel-action" href="/sales/history">All sales <ArrowRight size={13} /></a>
-                            </div>
-                            <SalesChart labels={chartLabels} values={chartValues} />
-                        </section>
+                                <SalesChart labels={chartLabels} values={chartValues} />
+                            </section>
+                        )}
 
                         <div className="hub-side-stack">
                             <StockAlerts products={lowStockProducts} />
@@ -644,10 +666,12 @@ export default function Dashboard({
                         </div>
                     </div>
 
-                    <div className="hub-activity-grid">
-                        <RecentSales sales={recentSales} />
-                        <PaymentMix payments={paymentMethodsData} />
-                    </div>
+                    {canViewFinancials && (
+                        <div className="hub-activity-grid">
+                            <RecentSales sales={recentSales} />
+                            <PaymentMix payments={paymentMethodsData} />
+                        </div>
+                    )}
 
                     <RepairPipeline statuses={repairStatusData} />
                 </div>

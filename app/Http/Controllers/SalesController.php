@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\SalesTransaction;
 use App\Models\StockOutflow;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class SalesController extends Controller
 {
@@ -36,8 +37,8 @@ class SalesController extends Controller
             ->where('current_stock', '>', 0)
             ->where(function ($query) use ($q) {
                 $query->where('name', 'like', "%{$q}%")
-                      ->orWhere('sku', 'like', "%{$q}%")
-                      ->orWhere('brand', 'like', "%{$q}%");
+                    ->orWhere('sku', 'like', "%{$q}%")
+                    ->orWhere('brand', 'like', "%{$q}%");
             })
             ->take(15)
             ->get()
@@ -67,16 +68,42 @@ class SalesController extends Controller
             'amount_paid' => 'required|numeric|min:0',
             'notes' => 'nullable|string',
             'cart' => 'required|array|min:1',
-            'cart.*.product_id' => 'required|exists:products,id',
+            'cart.*' => 'required|array:product_id,quantity',
+            'cart.*.product_id' => 'required|distinct|exists:products,id',
             'cart.*.quantity' => 'required|integer|min:1',
-            'cart.*.price' => 'required|numeric|min:0',
         ]);
 
         $transactionId = DB::transaction(function () use ($validated) {
+            $products = Product::query()
+                ->whereKey(array_column($validated['cart'], 'product_id'))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $cartItems = [];
             $totalCartValue = 0;
             foreach ($validated['cart'] as $item) {
-                $totalCartValue += ($item['price'] * $item['quantity']);
+                $product = $products->get($item['product_id']);
+
+                if ($product === null || $product->is_deleted || $product->current_stock < $item['quantity']) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'A selected product is no longer available or does not have enough stock.',
+                    ]);
+                }
+
+                $price = (float) $product->selling_price;
+                $itemTotal = round($price * $item['quantity'], 2);
+                $cartItems[] = [
+                    'product' => $product,
+                    'quantity' => $item['quantity'],
+                    'price' => $price,
+                    'total' => $itemTotal,
+                ];
+                $totalCartValue += $itemTotal;
             }
+
+            $totalCartValue = round($totalCartValue, 2);
 
             $transaction = SalesTransaction::create([
                 'customer_id' => $validated['customer_id'] ?? null,
@@ -88,22 +115,12 @@ class SalesController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $totalItemsCount = count($validated['cart']);
-
-            foreach ($validated['cart'] as $index => $item) {
-                $product = Product::lockForUpdate()->findOrFail($item['product_id']);
-
-                if ($product->current_stock < $item['quantity']) {
-                    throw new \Exception("Insufficient stock for product: {$product->name}");
-                }
-
-                // Deduct stock
+            foreach ($cartItems as $item) {
+                $product = $item['product'];
                 $product->current_stock -= $item['quantity'];
                 $product->save();
 
-                // Pro-rate payment for this item if customer paid partial debt
-                $itemTotal = $item['price'] * $item['quantity'];
-                $itemPaid = ($totalCartValue > 0) ? ($itemTotal / $totalCartValue) * $validated['amount_paid'] : 0;
+                $itemPaid = ($totalCartValue > 0) ? ($item['total'] / $totalCartValue) * $validated['amount_paid'] : 0;
 
                 StockOutflow::create([
                     'transaction_id' => $transaction->id,
@@ -112,7 +129,7 @@ class SalesController extends Controller
                     'quantity' => $item['quantity'],
                     'cost_price' => $product->cost_price,
                     'price_per_unit' => $item['price'],
-                    'total_amount' => $itemTotal,
+                    'total_amount' => $item['total'],
                     'amount_paid' => $itemPaid,
                     'customer_id' => $validated['customer_id'] ?? null,
                     'customer_name' => $validated['customer_name'],
@@ -136,6 +153,7 @@ class SalesController extends Controller
     public function showReceipt($id)
     {
         $transaction = SalesTransaction::with(['outflows.product', 'user', 'customer'])->findOrFail($id);
+
         return view('sales.receipt', compact('transaction'));
     }
 
@@ -146,7 +164,7 @@ class SalesController extends Controller
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $query->whereBetween('created_at', [
                 Carbon::parse($request->start_date)->startOfDay(),
-                Carbon::parse($request->end_date)->endOfDay()
+                Carbon::parse($request->end_date)->endOfDay(),
             ]);
         } elseif ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
@@ -160,7 +178,7 @@ class SalesController extends Controller
             $s = $request->search;
             $query->where(function ($q) use ($s) {
                 $q->where('customer_name', 'like', "%{$s}%")
-                  ->orWhereHas('product', fn($pq) => $pq->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"));
+                    ->orWhereHas('product', fn ($pq) => $pq->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"));
             });
         }
 

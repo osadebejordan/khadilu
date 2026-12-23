@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StockOutflow;
-use App\Models\StockInflow;
 use App\Models\BusinessExpense;
 use App\Models\CustomerPayment;
 use App\Models\Repair;
-use Illuminate\Http\Request;
+use App\Models\StockOutflow;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class ReportController extends Controller
 {
-    public function closingReport(Request $request)
+    public function closingReport(Request $request): View
     {
         $dateStr = $request->get('date', Carbon::today()->toDateString());
         $targetDate = Carbon::parse($dateStr);
@@ -23,14 +23,16 @@ class ReportController extends Controller
 
         $totalSalesCount = $sales->count();
         $totalSalesRevenue = $sales->sum('total_amount');
-        $totalSalesCost = $sales->sum(DB::raw('cost_price * quantity'));
+        $totalSalesCost = $sales->sum(
+            fn (StockOutflow $sale): float => (float) $sale->cost_price * $sale->quantity
+        );
         $grossSalesProfit = $totalSalesRevenue - $totalSalesCost;
 
         // Payment method breakdown
-        $cashSales = $sales->where('payment_method', 'Cash')->sum('total_amount');
-        $transferSales = $sales->where('payment_method', 'Transfer')->sum('total_amount');
-        $posSales = $sales->where('payment_method', 'POS')->sum('total_amount');
-        $otherSales = $sales->where('payment_method', 'Other')->sum('total_amount');
+        $cashSales = $sales->where('payment_method', 'Cash')->sum('amount_paid');
+        $transferSales = $sales->where('payment_method', 'Transfer')->sum('amount_paid');
+        $posSales = $sales->where('payment_method', 'POS')->sum('amount_paid');
+        $otherSales = $sales->where('payment_method', 'Other')->sum('amount_paid');
 
         // Customer Debt Payments received on this date
         $debtPayments = CustomerPayment::whereDate('created_at', $targetDate)->with('customer')->get();

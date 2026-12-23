@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Record Sale (POS)'])
 
 @section('content')
-<div class="dash-grid" style="grid-template-columns: 1.5fr 1fr; align-items: start;">
+<div class="dash-grid" style="align-items: start;">
   <!-- Left Column: Search & Cart Table -->
   <div>
     <div class="card mb-4" style="overflow:visible;">
@@ -45,7 +45,7 @@
 
   <!-- Right Column: Checkout Summary -->
   <div>
-    <div class="card" style="position:sticky; top:20px;">
+    <div class="card pos-checkout-card" style="position:sticky; top:20px;">
       <div class="card-header">
         <h3>Receipt & Payment Details</h3>
       </div>
@@ -135,20 +135,13 @@
         const products = await res.json();
 
         if (products.length === 0) {
-          searchResults.innerHTML = '<div class="empty-state" style="padding:16px;">No matching devices found.</div>';
+          const noResults = document.createElement('div');
+          noResults.className = 'empty-state';
+          noResults.style.padding = '16px';
+          noResults.textContent = 'No matching devices found.';
+          searchResults.replaceChildren(noResults);
         } else {
-          searchResults.innerHTML = products.map(p => `
-            <div class="inflow-row" onclick='addToCart(${JSON.stringify(p)})' style="cursor:pointer; padding:12px 16px;">
-              <div>
-                <strong class="accent-text">${p.name}</strong> <span class="quality-tag-inline">[${p.quality}]</span>
-                <div class="dim small">SKU: ${p.sku} · Category: ${p.category}</div>
-              </div>
-              <div style="text-align:right;">
-                <div class="mono bold accent-text">${p.formatted_price}</div>
-                <div class="pill pill-green" style="font-size:0.7rem;">${p.current_stock} in stock</div>
-              </div>
-            </div>
-          `).join('');
+          searchResults.replaceChildren(...products.map(createSearchResultElement));
         }
         searchResults.style.display = 'block';
       } catch (err) {
@@ -180,8 +173,7 @@
         notes: document.getElementById('notes').value.trim(),
         cart: cart.map(item => ({
           product_id: item.id,
-          quantity: item.qty,
-          price: item.selling_price
+          quantity: item.qty
         }))
       };
 
@@ -190,6 +182,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Accept': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
           },
           body: JSON.stringify(payload)
@@ -210,6 +203,55 @@
       }
     });
   });
+
+  function createSearchResultElement(product) {
+    const result = document.createElement('div');
+    result.className = 'inflow-row';
+    result.setAttribute('role', 'button');
+    result.tabIndex = 0;
+    result.style.cursor = 'pointer';
+    result.style.padding = '12px 16px';
+
+    const addProductToCart = () => addToCart(product);
+    result.addEventListener('click', addProductToCart);
+    result.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        addProductToCart();
+      }
+    });
+
+    const productDetails = document.createElement('div');
+    const productName = document.createElement('strong');
+    productName.className = 'accent-text';
+    productName.textContent = product.name;
+
+    const productQuality = document.createElement('span');
+    productQuality.className = 'quality-tag-inline';
+    productQuality.textContent = `[${product.quality}]`;
+
+    const productMeta = document.createElement('div');
+    productMeta.className = 'dim small';
+    productMeta.textContent = `SKU: ${product.sku} · Category: ${product.category}`;
+    productDetails.append(productName, document.createTextNode(' '), productQuality, productMeta);
+
+    const productStock = document.createElement('div');
+    productStock.style.textAlign = 'right';
+
+    const productPrice = document.createElement('div');
+    productPrice.className = 'mono bold accent-text';
+    productPrice.textContent = product.formatted_price;
+
+    const stockCount = document.createElement('div');
+    stockCount.className = 'pill pill-green';
+    stockCount.style.fontSize = '0.7rem';
+    stockCount.textContent = `${product.current_stock} in stock`;
+    productStock.append(productPrice, stockCount);
+
+    result.append(productDetails, productStock);
+
+    return result;
+  }
 
   function addToCart(product) {
     document.getElementById('searchResults').style.display = 'none';
@@ -248,25 +290,66 @@
   function renderCart() {
     const tbody = document.getElementById('cartBody');
     if (cart.length === 0) {
-      tbody.innerHTML = '<tr id="emptyCartRow"><td colspan="5" class="empty-state" style="padding:32px 16px;">Cart is empty. Search devices or scan SKUs above to add items.</td></tr>';
+      const emptyRow = document.createElement('tr');
+      emptyRow.id = 'emptyCartRow';
+
+      const emptyCell = document.createElement('td');
+      emptyCell.colSpan = 5;
+      emptyCell.className = 'empty-state';
+      emptyCell.style.padding = '32px 16px';
+      emptyCell.textContent = 'Cart is empty. Search devices or scan SKUs above to add items.';
+      emptyRow.append(emptyCell);
+
+      tbody.replaceChildren(emptyRow);
       document.getElementById('btnCheckout').disabled = true;
     } else {
-      tbody.innerHTML = cart.map((item, index) => `
-        <tr>
-          <td class="bold accent-text">
-            ${item.name} <span class="quality-tag-inline">[${item.quality}]</span>
-            <div class="dim small">${item.sku}</div>
-          </td>
-          <td class="mono">₦${item.selling_price.toLocaleString()}</td>
-          <td>
-            <input type="number" style="width:70px; height:32px; padding:4px 8px;" value="${item.qty}" min="1" max="${item.current_stock}" onchange="updateQty(${index}, this.value)">
-          </td>
-          <td class="mono bold accent-text">₦${(item.selling_price * item.qty).toLocaleString()}</td>
-          <td>
-            <button class="btn btn-xs btn-danger" onclick="removeFromCart(${index})">✕</button>
-          </td>
-        </tr>
-      `).join('');
+      const rows = cart.map((item, index) => {
+        const row = document.createElement('tr');
+
+        const itemCell = document.createElement('td');
+        itemCell.className = 'bold accent-text';
+        const itemName = document.createElement('span');
+        itemName.textContent = item.name;
+        const itemQuality = document.createElement('span');
+        itemQuality.className = 'quality-tag-inline';
+        itemQuality.textContent = `[${item.quality}]`;
+        const itemSku = document.createElement('div');
+        itemSku.className = 'dim small';
+        itemSku.textContent = item.sku;
+        itemCell.append(itemName, document.createTextNode(' '), itemQuality, itemSku);
+
+        const priceCell = document.createElement('td');
+        priceCell.className = 'mono';
+        priceCell.textContent = `₦${item.selling_price.toLocaleString()}`;
+
+        const quantityCell = document.createElement('td');
+        const quantityInput = document.createElement('input');
+        quantityInput.type = 'number';
+        quantityInput.style.cssText = 'width:70px; height:32px; padding:4px 8px;';
+        quantityInput.value = item.qty;
+        quantityInput.min = 1;
+        quantityInput.max = item.current_stock;
+        quantityInput.addEventListener('change', () => updateQty(index, quantityInput.value));
+        quantityCell.append(quantityInput);
+
+        const subtotalCell = document.createElement('td');
+        subtotalCell.className = 'mono bold accent-text';
+        subtotalCell.textContent = `₦${(item.selling_price * item.qty).toLocaleString()}`;
+
+        const removeCell = document.createElement('td');
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'btn btn-xs btn-danger';
+        removeButton.textContent = '✕';
+        removeButton.addEventListener('click', () => removeFromCart(index));
+        removeCell.append(removeButton);
+
+        row.append(itemCell, priceCell, quantityCell, subtotalCell, removeCell);
+
+        return row;
+      });
+
+      tbody.replaceChildren(...rows);
       document.getElementById('btnCheckout').disabled = false;
     }
 

@@ -29,7 +29,7 @@
   </style>
 </head>
 <body>
-  <div class="no-print" style="margin-bottom:16px; display:flex; gap:10px;">
+  <div class="no-print" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px;">
     <button onclick="window.print()" style="padding:8px 16px; background:#007bff; color:#fff; border:none; border-radius:4px; cursor:pointer;">🖨 Print Receipt</button>
     <a href="https://wa.me/?text={{ urlencode('Invoice #INV-' . str_pad($transaction->id, 6, '0', STR_PAD_LEFT) . ' from Khadilu Phone Hub. Total: ₦' . number_format($transaction->total_cart_value, 2)) }}" target="_blank" style="padding:8px 16px; background:#25D366; color:#fff; text-decoration:none; border-radius:4px; font-weight:bold;">📱 WhatsApp Receipt</a>
     <a href="{{ route('sales.pos') }}" style="padding:8px 16px; background:#6c757d; color:#fff; text-decoration:none; border-radius:4px;">New Sale →</a>

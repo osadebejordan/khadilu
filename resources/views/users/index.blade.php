@@ -84,8 +84,8 @@
       <div class="form-group mb-4">
         <label>Role Access *</label>
         <select name="role" required>
-          <option value="staff" selected>Staff (Sales & POS Access)</option>
-          <option value="sub-admin">Sub-Admin (Managerial Access)</option>
+          <option value="staff" selected>Staff (POS, stock entry, and repairs)</option>
+          <option value="sub-admin">Sub-Admin (Reports, expenses, returns, and customers)</option>
           <option value="admin">Administrator (Full Access)</option>
         </select>
       </div>

@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Repair Ticket #' . $repair->id])
 
 @section('content')
-<div class="dash-grid" style="grid-template-columns:1.5fr 1fr; align-items:start;">
+<div class="dash-grid" style="align-items:start;">
   <!-- Left Column: Details -->
   <div class="card">
     <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
@@ -14,7 +14,7 @@
       </div>
     </div>
     <div style="padding: 20px;">
-      <div class="two-col mb-4" style="grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div class="two-col two-col--equal mb-4">
         <div>
           <div class="dim small" style="text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Customer Info</div>
           <strong class="accent-text" style="font-size:1.1rem;">{{ $repair->customer_name }}</strong>
