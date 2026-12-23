@@ -69,19 +69,23 @@ class ProductController extends Controller
             $validated['sku'] = Product::generateSKU();
         }
 
-        $product = Product::create($validated);
+        $product = DB::transaction(function () use ($validated): Product {
+            $product = Product::create($validated);
 
-        if ($product->current_stock > 0) {
-            StockInflow::create([
-                'product_id' => $product->id,
-                'user_id' => Auth::id(),
-                'quantity' => $product->current_stock,
-                'cost_per_unit' => $product->cost_price,
-                'total_cost' => $product->cost_price * $product->current_stock,
-                'supplier' => 'Initial Stock',
-                'notes' => 'Stock initialized upon product creation',
-            ]);
-        }
+            if ($product->current_stock > 0) {
+                StockInflow::create([
+                    'product_id' => $product->id,
+                    'user_id' => Auth::id(),
+                    'quantity' => $product->current_stock,
+                    'cost_per_unit' => $product->cost_price,
+                    'total_cost' => $product->cost_price * $product->current_stock,
+                    'supplier' => 'Initial Stock',
+                    'notes' => 'Stock initialized upon product creation',
+                ]);
+            }
+
+            return $product;
+        });
 
         logActivity('Create Product', 'products', $product->id, "Created product: {$product->name}");
 
