@@ -16,7 +16,10 @@ class CustomerController extends Controller
 
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%");
+            $query->where(function ($query) use ($s) {
+                $query->whereLike('name', "%{$s}%")
+                    ->orWhereLike('phone', "%{$s}%");
+            });
         }
 
         $customers = $query->orderBy('name', 'asc')->paginate(20)->withQueryString();

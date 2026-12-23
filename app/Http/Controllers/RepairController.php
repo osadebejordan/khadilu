@@ -21,9 +21,9 @@ class RepairController extends Controller
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {
-                $q->where('customer_name', 'like', "%{$s}%")
-                  ->orWhere('device_model', 'like', "%{$s}%")
-                  ->orWhere('issue_description', 'like', "%{$s}%");
+                $q->whereLike('customer_name', "%{$s}%")
+                    ->orWhereLike('device_model', "%{$s}%")
+                    ->orWhereLike('issue_description', "%{$s}%");
             });
         }
 

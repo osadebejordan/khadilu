@@ -36,9 +36,9 @@ class SalesController extends Controller
         $products = Product::where('is_deleted', false)
             ->where('current_stock', '>', 0)
             ->where(function ($query) use ($q) {
-                $query->where('name', 'like', "%{$q}%")
-                    ->orWhere('sku', 'like', "%{$q}%")
-                    ->orWhere('brand', 'like', "%{$q}%");
+                $query->whereLike('name', "%{$q}%")
+                    ->orWhereLike('sku', "%{$q}%")
+                    ->orWhereLike('brand', "%{$q}%");
             })
             ->take(15)
             ->get()
@@ -177,8 +177,8 @@ class SalesController extends Controller
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {
-                $q->where('customer_name', 'like', "%{$s}%")
-                    ->orWhereHas('product', fn ($pq) => $pq->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"));
+                $q->whereLike('customer_name', "%{$s}%")
+                    ->orWhereHas('product', fn ($pq) => $pq->whereLike('name', "%{$s}%")->orWhereLike('sku', "%{$s}%"));
             });
         }
 
