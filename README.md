@@ -1,78 +1,66 @@
-# Khadilu Phone Hub
+# 📱 Khadilu Phone Hub — Inventory Management System
 
-Khadilu Phone Hub is an inventory and sales application built with Laravel 13,
-Inertia, React, and Vite. The active Laravel application is in this repository.
-The older PHP application in `legacy_vanilla/` is not the production target.
+A clean, full-featured inventory management system for Khadilu Phone Hub,
+built with PHP + MySQL. Tracks stock inflow, sales, prices, and generates reports.
 
-## Requirements
+---
 
-- PHP 8.3 or later
-- Composer
-- Node.js and npm
-- A database supported by Laravel; SQLite is the development default
+## ⚡ Quick Setup (XAMPP)
 
-## Local development
-
-From the project root:
-
-```sh
-composer install
+### Step 1 — Copy files
+Put the entire `khadilu/` folder inside your XAMPP `htdocs/` directory.
+```
+C:/xampp/htdocs/khadilu/     (Windows)
+/opt/lampp/htdocs/khadilu/   (Linux)
 ```
 
-Only if `.env` does not already exist, create it and generate its key:
+### Step 2 — Create the database
+1. Open your browser → `http://localhost/phpmyadmin`
+2. Click **SQL** tab
+3. Paste the contents of `setup.sql` and click **Go**
 
-```sh
-cp .env.example .env
-php artisan key:generate
+### Step 3 — Configure database (if needed)
+Open `config.php` and update if your MySQL has a password:
+```php
+define('DB_PASS', 'your_mysql_password');
 ```
 
-Configure `.env` for your local database, then run:
+### Step 4 — Create admin account
+Go to: `http://localhost/khadilu/install.php`
+Fill in your name, username, and password.
+**Delete `install.php` after setup for security.**
 
-```sh
-php artisan migrate
-php artisan db:seed --class=CategoryAndQualitySeeder
-php artisan app:provision-admin
-npm ci
-npm run build
-```
+### Step 5 — Login
+Go to: `http://localhost/khadilu/`
+Sign in with the credentials you just created.
 
-Keep `.env` private and do not commit it. Do not regenerate the key for an
-existing environment. For local development, run the Laravel server and Vite
-in separate terminals:
+---
 
-```sh
-php artisan serve
-npm run dev
-```
+## Features
 
-`app:provision-admin` prompts for the initial administrator's details in the
-terminal and hides password input. It only works before an administrator
-account exists. Use a unique password of at least 12 characters.
+| Feature | Description |
+|---|---|
+| 📊 Dashboard | Live stats: today's revenue, monthly revenue, inventory value, low stock alerts |
+| 📦 Inventory | Add/edit/delete products with cost price, selling price, SKU, category |
+| ⬇ Add Stock | Record stock inflow from suppliers, auto-updates inventory |
+| ⬆ Record Sale | Log sales, auto-fills selling price, checks stock availability |
+| 📋 History | Filter transactions by date range, type (sale/inflow), product; shows profit |
+| 🔐 Auth | Secure login with bcrypt password hashing |
 
-The default database seeder creates categories and quality options only; it
-does not create user accounts.
+---
 
-## Deployment
+## Tips
+- The **margin column** in Inventory shows profit per unit and percentage
+- **Low stock badge** on the sidebar shows number of products running low
+- History page shows **gross profit** for any selected date range
+- Click **Restock** in the Dashboard alerts to quickly add stock for that product
 
-- Configure the web server document root to this repository's `public/`
-  directory. Do not serve the repository root.
-- Use production environment settings, including `APP_ENV=production`,
-  `APP_DEBUG=false`, a valid private `APP_KEY`, HTTPS, and production database
-  credentials.
-- Build frontend assets with `npm ci` and `npm run build`.
-- Apply reviewed Laravel migrations during deployment. Do not use the legacy
-  `setup.sql` as the Laravel schema.
-- Provision the first administrator over a trusted server terminal with
-  `php artisan app:provision-admin`. Never put the password in a command-line
-  argument, source file, or shared chat.
-- Establish and test a production backup and restore process before handling
-  business data.
+---
 
-The deployment platform and database are not yet documented; confirm their
-configuration before launch.
+## Tech Stack
+- **Backend**: PHP 7.4+
+- **Database**: MySQL 5.7+ / MariaDB
+- **Frontend**: Vanilla HTML/CSS/JS (no framework needed)
+- **Fonts**: Syne, Nunito Sans, JetBrains Mono (Google Fonts)
 
-## Legacy application
-
-`legacy_vanilla/` is a separate, older PHP application. Its setup instructions,
-database scripts, and reset/backup utilities do not configure the Laravel app.
-Do not deploy that directory or use its scripts as part of a Laravel release.
+Built for Kadilu Phone Hub.
